@@ -75,12 +75,13 @@
                                Grid.Column="1"
                                Focusable="False" />
                     <Panel Grid.Row="1"
-                           Grid.Column="1">
+                           Grid.Column="1"
+                           IsVisible="{TemplateBinding Focusable}">
+                        <console:SymbolsControl Text="+"
+                                                Foreground="{DynamicResource ThemeSelectionBackgroundBrush}" />
+                        <!-- The caret is drawn only where the theme asks for it (TurboVision). -->
                         <console:CaretControl IsCaretShown="{TemplateBinding IsFocused}"
-                                              IsVisible="{TemplateBinding Focusable}">
-                            <TextBlock Text="+"
-                                       Foreground="{DynamicResource ThemeSelectionBackgroundBrush}" />
-                        </console:CaretControl>
+                                              IsVisible="{DynamicResource ThemeTableViewShowCornerCaret}" />
                     </Panel>
                 </Grid>
             </ControlTemplate>

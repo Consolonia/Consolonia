@@ -5,6 +5,7 @@
     <Styles.Resources>
         <ResourceDictionary>
             <x:String x:Key="{x:Static infrastructure:AutoThemeStylesBase.ConsoloniaThemeFamilyKey}">TurboVision</x:String>
+            <x:Boolean x:Key="ThemeTableViewShowCornerCaret">True</x:Boolean>
             <x:String x:Key="ThemeLeftArrowSymbol">←</x:String>
             <x:String x:Key="ThemeRightArrowSymbol">→</x:String>
             <x:String x:Key="ThemeUpArrowSymbol">↑</x:String>
