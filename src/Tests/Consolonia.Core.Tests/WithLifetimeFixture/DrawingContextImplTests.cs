@@ -822,6 +822,30 @@ namespace Consolonia.Core.Tests.WithLifetimeFixture
         }
 
         [Test]
+        public void DrawLineWithEmptyLineBrushDrawsNothing()
+        {
+            // A LineBrush loses its inner brush when, for example, its DynamicResource is released while
+            // a frame is still rendering. There is nothing to draw, so the line is skipped silently
+            // instead of raising ExtractColorFromPenNotSupported.
+            Pixel before = _buffer[1, 0];
+            var pen = new Pen(new LineBrush { LineStyle = LineStyle.SingleLine });
+
+            Assert.DoesNotThrow(() => _dc.DrawLine(pen, new Point(0, 0), new Point(4, 0)));
+            Assert.AreEqual(before, _buffer[1, 0]);
+        }
+
+        [Test]
+        public void DrawLineWithUnsupportedInnerBrushUsesTheDefaultAnswer()
+        {
+            // An image brush cannot color line cells. The default answer to ExtractColorFromPenNotSupported
+            // must have the type both callers expect, (IBrush, LineStyles), so the line is drawn in black.
+            var pen = new Pen(new LineBrush { Brush = new ImageBrush(), LineStyle = LineStyle.SingleLine });
+
+            Assert.DoesNotThrow(() => _dc.DrawLine(pen, new Point(0, 0), new Point(4, 0)));
+            Assert.AreEqual(Colors.Black, _buffer[1, 0].Foreground.Color);
+        }
+
+        [Test]
         public void DrawLineWithGradientBrushSamplesPerCell()
         {
             _dc.PushClip(new Rect(0, 0, 6, 1));

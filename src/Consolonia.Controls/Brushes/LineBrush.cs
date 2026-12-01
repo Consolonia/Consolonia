@@ -9,9 +9,14 @@ namespace Consolonia.Controls.Brushes
     /// <summary>
     ///     This brush will draw using a LineStyle
     /// </summary>
+    /// <remarks>
+    ///     Avalonia's compositor only accepts brushes that are <see cref="IImmutableBrush" /> or its own
+    ///     internal render resources, so a <see cref="LineBrush" /> reaches the render thread as it is, even
+    ///     though it can still change. The render thread reads <see cref="Snapshot" /> instead: an immutable
+    ///     copy of the inner brush and line styles that the UI thread replaces whenever either changes.
+    /// </remarks>
     public class LineBrush : Animatable, IImmutableBrush
     {
-        //todo: we don't really implement immutable brush
         public static readonly StyledProperty<IBrush> BrushProperty =
             AvaloniaProperty.Register<LineBrush, IBrush>(
                 ControlUtils.GetStyledPropertyName() /*todo: re-use this method everywhere*/);
@@ -19,8 +24,7 @@ namespace Consolonia.Controls.Brushes
         public static readonly StyledProperty<LineStyles> LineStyleProperty =
             AvaloniaProperty.Register<LineBrush, LineStyles>(ControlUtils.GetStyledPropertyName());
 
-        private volatile IBrush _brush;
-        private volatile LineStyles _lineStyle;
+        private volatile LineBrushSnapshot _snapshot = LineBrushSnapshot.Empty;
 
         static LineBrush()
         {
@@ -35,10 +39,12 @@ namespace Consolonia.Controls.Brushes
                 if (args.NewValue is AvaloniaObject newBrush)
                     newBrush.PropertyChanged += brush.OnUnderlyingBrushPropertyChanged;
 
-                brush._brush = args.GetNewValue<IBrush>()?.ToImmutable();
+                brush._snapshot = new LineBrushSnapshot(
+                    args.GetNewValue<IBrush>()?.ToImmutable(), brush._snapshot.LineStyle);
             });
             LineStyleProperty.Changed.AddClassHandler<LineBrush>((brush, args) =>
-                brush._lineStyle = args.GetNewValue<LineStyles>()?.Clone());
+                brush._snapshot = new LineBrushSnapshot(
+                    brush._snapshot.Brush, args.GetNewValue<LineStyles>()?.Clone()));
         }
 
         public LineBrush()
@@ -46,8 +52,7 @@ namespace Consolonia.Controls.Brushes
             if (Brush is AvaloniaObject avaloniaObject)
                 avaloniaObject.PropertyChanged += OnUnderlyingBrushPropertyChanged;
 
-            _brush = Brush?.ToImmutable();
-            _lineStyle = LineStyle?.Clone();
+            _snapshot = new LineBrushSnapshot(Brush?.ToImmutable(), LineStyle?.Clone());
         }
 
         public IBrush Brush
@@ -56,7 +61,7 @@ namespace Consolonia.Controls.Brushes
             {
                 if (Dispatcher.UIThread.CheckAccess())
                     return GetValue(BrushProperty);
-                return _brush;
+                return _snapshot.Brush;
             }
             set => SetValue(BrushProperty, value);
         }
@@ -67,10 +72,16 @@ namespace Consolonia.Controls.Brushes
             {
                 if (Dispatcher.UIThread.CheckAccess())
                     return GetValue(LineStyleProperty);
-                return _lineStyle;
+                return _snapshot.LineStyle;
             }
             set => SetValue(LineStyleProperty, value);
         }
+
+        /// <summary>
+        ///     The inner brush and line styles as one immutable value. Safe to read from any thread; read it
+        ///     once per use so the brush and line styles stay consistent.
+        /// </summary>
+        public LineBrushSnapshot Snapshot => _snapshot;
 
         //todo: how did it work without following 3 items? How should it work now, check avalonia. Search for B75ABC91-2CDD-4557-9201-16AC483C8D7B
         public double Opacity => 1;
@@ -79,15 +90,12 @@ namespace Consolonia.Controls.Brushes
 
         private void OnUnderlyingBrushPropertyChanged(object sender, AvaloniaPropertyChangedEventArgs e)
         {
-            _brush = Brush?.ToImmutable();
+            _snapshot = new LineBrushSnapshot(Brush?.ToImmutable(), _snapshot.LineStyle);
         }
 
         public bool HasEdgeLineStyle()
         {
-            return LineStyle.Left == Brushes.LineStyle.Edge || LineStyle.Left == Brushes.LineStyle.EdgeWide ||
-                   LineStyle.Top == Brushes.LineStyle.Edge || LineStyle.Top == Brushes.LineStyle.EdgeWide ||
-                   LineStyle.Right == Brushes.LineStyle.Edge || LineStyle.Right == Brushes.LineStyle.EdgeWide ||
-                   LineStyle.Bottom == Brushes.LineStyle.Edge || LineStyle.Bottom == Brushes.LineStyle.EdgeWide;
+            return LineBrushSnapshot.HasEdgeLineStyle(LineStyle);
         }
     }
 }
