@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Platform;
+using Avalonia.Rendering;
 using Avalonia.Threading;
 using Consolonia.Core.Drawing.PixelBufferImplementation;
 using Consolonia.Core.Infrastructure;
@@ -21,6 +22,7 @@ namespace Consolonia.NUnit
         private TaskCompletionSource _disposeTaskCompletionSource;
         private ConsoloniaLifetime _lifetime;
         private IDisposable _scope;
+        private IRenderTimer _renderTimer;
 
         protected ConsoloniaAppTestBase(PixelBufferSize size)
         {
@@ -38,6 +40,33 @@ namespace Consolonia.NUnit
             MethodInfo method = typeof(Dispatcher).GetMethod("ResetForUnitTests",
                 BindingFlags.Static | BindingFlags.NonPublic);
             method!.Invoke(null, null);
+        }
+
+        // The render timer's thread outlives the app and reads Dispatcher.UIThread on every tick. After the
+        // next SetUpApp resets the dispatcher, a tick that reaches it before the app thread does makes that
+        // thread the UI thread, and the app then fails to start (see
+        // https://github.com/Consolonia/Consolonia/issues/740). Replacing the callback with one that
+        // clears itself waits out a tick that is in flight and leaves nothing ticking. The render loop
+        // normally sets Tick under its own lock; the windows are gone by now, so it is not expected to set
+        // it at the same moment. This relies on the default SleepLoopRenderTimer, which runs one tick at a
+        // time on its own thread and starts again when given a callback; a timer that does not fails the
+        // assertion in TearDownApp. A re-arm by the old render loop after the callback has run is not
+        // detected here. Returns false when the callback did not run in time.
+        private bool StopRenderTimer()
+        {
+            IRenderTimer timer = _renderTimer;
+            _renderTimer = null;
+            if (timer == null)
+                return true;
+
+            // Not disposed: the callback may still run on the timer's thread after the wait gave up.
+            var stopped = new ManualResetEventSlim();
+            timer.Tick = _ =>
+            {
+                timer.Tick = null;
+                stopped.Set();
+            };
+            return stopped.Wait(TimeSpan.FromSeconds(5));
         }
 
         protected virtual AppBuilder CreateAppBuilder()
@@ -72,6 +101,7 @@ namespace Consolonia.NUnit
                 _scope = AvaloniaLocator.EnterScope();
                 _lifetime = ApplicationStartup.CreateLifetime(CreateAppBuilder(), Args);
                 UITest.SetupLifetime(_lifetime);
+                _renderTimer = AvaloniaLocator.Current.GetService<IRenderTimer>();
                 setupTaskSource.SetResult();
                 _lifetime.Start(Args);
 
@@ -120,11 +150,16 @@ namespace Consolonia.NUnit
             await _disposeTaskCompletionSource.Task.ConfigureAwait(true);
             _disposeTaskCompletionSource = null;
 
+            bool renderTimerStopped = StopRenderTimer();
+
             _scope.Dispose();
             _scope = null;
 
             UITest.Dispose();
             UITest = null;
+
+            Assert.That(renderTimerStopped, Is.True,
+                "the render timer did not stop within 5 seconds, so it can still take the UI dispatcher from the next app");
         }
 
         // Claude:
