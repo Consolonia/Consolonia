@@ -86,7 +86,7 @@ namespace Consolonia.Core.Tests.WithLifetimeFixture
             foreach (char c in text)
             {
                 Assert.AreEqual(c, _buffer[x, 1].Foreground.Symbol.Character, $"cell {x}");
-                x += (ushort)_buffer[x, 1].Width;
+                x += _buffer[x, 1].Width;
             }
         }
 
@@ -100,7 +100,8 @@ namespace Consolonia.Core.Tests.WithLifetimeFixture
             foreach (string text in new[] { "A", "é", "─", "中", "\uE0B0" })
             {
                 ShapedBuffer shaped =
-                    textShaper.ShapeText(text.AsMemory(), new TextShaperOptions(typeface, typeface.Metrics.DesignEmHeight));
+                    textShaper.ShapeText(text.AsMemory(),
+                        new TextShaperOptions(typeface, typeface.Metrics.DesignEmHeight));
 
                 Assert.IsTrue(typeface.CharacterToGlyphMap.TryGetGlyph(text[0], out ushort mapped), text);
                 Assert.AreEqual(mapped, shaped[0].GlyphIndex, text);
