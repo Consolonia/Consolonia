@@ -28,6 +28,13 @@ namespace Consolonia.Core.Text.Fonts
 
         public bool TryGetTable(OpenTypeTag tag, out ReadOnlyMemory<byte> table)
         {
+            // A typeface that numbers its own glyphs says how characters map to them; see ConsoleTypeface.
+            if (ConsoleTypeface.TryGetTable(tag, out byte[] own))
+            {
+                table = own;
+                return true;
+            }
+
             FontMetrics metrics = ConsoleTypeface.Metrics;
 
             switch (tag)
@@ -92,9 +99,11 @@ namespace Consolonia.Core.Text.Fonts
                         bytes[recordOffset + 11] = (byte)stringOffsetInsideStorage;
                     }
                 }
-                // The console draws every character: one format 13 (many-to-one) group maps every code point to glyph 1.
-                // Avalonia 12.1 selects text runs by this map, and an empty one sent each grapheme to font fallback as a
-                // run of its own (which, among other things, kept word trimming from finding word boundaries).
+                // For a typeface that does not supply its own (ConsoleTypeface does): one format 13 (many-to-one)
+                // group maps every code point to glyph 1. Avalonia 12.1 selects text runs by this map, and an empty
+                // one sent each grapheme to font fallback as a run of its own (which, among other things, kept word
+                // trimming from finding word boundaries). Glyph 1 only says "covered": a glyph run built from this
+                // map draws whatever the typeface's glyph 1 is.
                 case /* cmap */ 1668112752u:
                     table = new ReadOnlyMemory<byte>([
                         0x00, 0x00, // version = 0

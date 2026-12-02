@@ -70,6 +70,54 @@ namespace Consolonia.Core.Tests.WithLifetimeFixture
         }
 
         [Test]
+        public void GlyphRunBuiltFromTheCharacterMapDrawsItsText()
+        {
+            // #747. A glyph run built from CharacterToGlyphMap rather than the shaper -- what a terminal's
+            // fast path and Avalonia's diagnostics overlay do. The map once gave every character glyph 1, which
+            // the renderer resolved to whatever had been shaped second, so every cell drew the same character.
+            // Shaping something first is what made that visible.
+            DrawText(_dc, 0, 0, "0", Brushes.White);
+            DrawText(_dc, 1, 0, "x", Brushes.White);
+
+            const string text = "Hello, world ─ é 中";
+            DrawFromCharacterMap(_dc, 0, 1, text, Brushes.White);
+
+            ushort x = 0;
+            foreach (char c in text)
+            {
+                Assert.AreEqual(c, _buffer[x, 1].Foreground.Symbol.Character, $"cell {x}");
+                x += (ushort)_buffer[x, 1].Width;
+            }
+        }
+
+        [Test]
+        public void TheShaperAndTheCharacterMapNumberAGlyphAlike()
+        {
+            var textShaper = AvaloniaLocator.Current.GetService<ITextShaperImpl>();
+            if (!FontManager.Current.TryGetGlyphTypeface(Typeface.Default, out GlyphTypeface typeface))
+                throw new InvalidOperationException("Could not get GlyphTypeface");
+
+            foreach (string text in new[] { "A", "é", "─", "中", "\uE0B0" })
+            {
+                ShapedBuffer shaped =
+                    textShaper.ShapeText(text.AsMemory(), new TextShaperOptions(typeface, typeface.Metrics.DesignEmHeight));
+
+                Assert.IsTrue(typeface.CharacterToGlyphMap.TryGetGlyph(text[0], out ushort mapped), text);
+                Assert.AreEqual(mapped, shaped[0].GlyphIndex, text);
+            }
+        }
+
+        [Test]
+        public void GraphemesTheCharacterMapCannotNumberStillDraw()
+        {
+            // Above the BMP, so interned by the shaper and never in the map.
+            DrawText(_dc, 0, 0, "👍", Brushes.White);
+
+            // The buffer may append U+FE0F to ask for emoji presentation; the grapheme is what matters.
+            StringAssert.StartsWith("👍", _buffer[0, 0].Foreground.Symbol.Complex);
+        }
+
+        [Test]
         public void DrawSingleWide()
         {
             for (ushort x = 0; x < 10; x++) DrawText(_dc, x, 1, x.ToString(), Brushes.White);
@@ -842,6 +890,24 @@ namespace Consolonia.Core.Tests.WithLifetimeFixture
             Assert.AreEqual(Color.FromArgb(255, 255, 234, 234), _buffer[0, 0].Foreground.Color);
             Assert.AreEqual(Color.FromArgb(255, 255, 21, 21), _buffer[5, 0].Foreground.Color);
             Assert.AreNotEqual(_buffer[0, 0].Foreground.Color, _buffer[5, 0].Foreground.Color);
+        }
+
+        /// <summary>Draws <paramref name="text" /> from glyphs looked up in the character map, skipping the shaper.</summary>
+        private static void DrawFromCharacterMap(DrawingContextImpl dc, ushort x, ushort y, string text, IBrush brush)
+        {
+            SetOrigin(dc, x, y);
+            var platformRender = AvaloniaLocator.Current.GetService<IPlatformRenderInterface>();
+            if (!FontManager.Current.TryGetGlyphTypeface(Typeface.Default, out GlyphTypeface typeface))
+                throw new InvalidOperationException("Could not get GlyphTypeface");
+
+            GlyphInfo[] glyphs = text.Select((c, i) =>
+            {
+                Assert.IsTrue(typeface.CharacterToGlyphMap.TryGetGlyph(c, out ushort glyph), $"'{c}' not in the map");
+                return new GlyphInfo(glyph, i, c.ToString().MeasureText());
+            }).ToArray();
+
+            IGlyphRunImpl glyphRunImpl = platformRender.CreateGlyphRun(typeface, 1, glyphs, default);
+            dc.DrawGlyphRun(brush, glyphRunImpl);
         }
 
         internal static void DrawText(DrawingContextImpl dc, ushort x, ushort y, string text, IBrush brush)

@@ -13,8 +13,78 @@ namespace Consolonia.Core.Text.Fonts
     /// <summary>
     ///     This represents a psuedo-typeface for console rendering.
     /// </summary>
+    /// <remarks>
+    ///     <para>
+    ///         Glyph numbers come from two places that never talk to each other: the shaper, which turns text into
+    ///         glyphs, and the synthesized <c>cmap</c>, which anything building a <see cref="GlyphRun" /> from
+    ///         <see cref="GlyphTypeface.CharacterToGlyphMap" /> reads instead. Both feed the same renderer, so a
+    ///         number has to mean the same text whichever of them produced it. A <c>cmap</c> is a fixed table, so
+    ///         the numbering is fixed too, wherever it can be:
+    ///     </para>
+    ///     <list type="bullet">
+    ///         <item>0 is <c>.notdef</c>, as in every font.</item>
+    ///         <item>
+    ///             A grapheme that is one code point in the BMP is its own number: "A" is glyph 0x41. The
+    ///             <c>cmap</c> says the same with two format 12 groups (see <see cref="TryGetTable" />).
+    ///         </item>
+    ///         <item>
+    ///             Anything else -- a code point above U+FFFF, a grapheme of several code points, U+0000 -- has no
+    ///             number a <c>cmap</c> could give it, and is interned into the surrogate range, which no code
+    ///             point occupies. Those numbers come only from the shaper.
+    ///         </item>
+    ///     </list>
+    /// </remarks>
     public sealed class ConsoleTypeface : IConsoleTypeface
     {
+        /// <summary>The first number handed to an interned grapheme.</summary>
+        internal const ushort FirstInternedGlyph = 0xD800;
+
+        /// <summary>The last number an interned grapheme can have.</summary>
+        internal const ushort LastInternedGlyph = 0xDFFF;
+
+        /// <summary>
+        ///     U+FFFD REPLACEMENT CHARACTER: drawn for <c>.notdef</c>, and for a grapheme that arrives once the
+        ///     interned range is full -- a visible stand-in rather than an exception in the middle of a frame.
+        /// </summary>
+        internal const ushort ReplacementGlyph = 0xFFFD;
+
+        private const uint CmapTag = 1668112752u; // 'cmap'
+
+        /// <summary>
+        ///     Every BMP code point but U+0000 and the surrogates, each to the glyph of the same number: the
+        ///     numbering <see cref="GetGlyphIndex" /> uses. Format 12 is the one Avalonia prefers, and a group in it
+        ///     maps a range to consecutive glyphs, which is exactly "the code point is the glyph".
+        /// </summary>
+        /// <remarks>
+        ///     Code points above U+FFFF are left out. A glyph number is 16 bits, so they cannot map to themselves,
+        ///     and mapping them anywhere else would hand a glyph-run builder a number that draws something else --
+        ///     the bug this numbering exists to prevent. Avalonia sends them to font fallback instead, which comes
+        ///     back to this typeface, and the shaper interns them.
+        /// </remarks>
+        private static readonly byte[] CharacterMap =
+        [
+            0x00, 0x00, // version = 0
+            0x00, 0x01, // numTables = 1
+
+            0x00, 0x03, // platformID = Windows
+            0x00, 0x0A, // encodingID = full Unicode
+            0x00, 0x00, 0x00, 0x0C, // subtableOffset = 12
+
+            0x00, 0x0C, // format = 12
+            0x00, 0x00, // reserved
+            0x00, 0x00, 0x00, 0x28, // length = 40
+            0x00, 0x00, 0x00, 0x00, // language = 0
+            0x00, 0x00, 0x00, 0x02, // numGroups = 2
+
+            0x00, 0x00, 0x00, 0x01, // startCharCode = U+0001
+            0x00, 0x00, 0xD7, 0xFF, // endCharCode = U+D7FF
+            0x00, 0x00, 0x00, 0x01, // startGlyphID = 1
+
+            0x00, 0x00, 0xE0, 0x00, // startCharCode = U+E000
+            0x00, 0x00, 0xFF, 0xFF, // endCharCode = U+FFFF
+            0x00, 0x00, 0xE0, 0x00 // startGlyphID = 0xE000
+        ];
+
         private static readonly object GlyphCacheSync = new();
         private static readonly Dictionary<ushort, string> GlyphTextByIndex = new();
         private static readonly Dictionary<ushort, ushort> GlyphWidthByIndex = new();
@@ -48,7 +118,7 @@ namespace Consolonia.Core.Text.Fonts
         {
             lock (GlyphCacheSync)
             {
-                if (GlyphWidthByIndex.TryGetValue(glyph, out ushort width))
+                if (TryGetGlyphWidth(glyph, out ushort width))
                 {
                     metrics = new GlyphMetrics
                     {
@@ -88,7 +158,9 @@ namespace Consolonia.Core.Text.Fonts
         {
             lock (GlyphCacheSync)
             {
-                return GlyphWidthByIndex[glyph];
+                if (!TryGetGlyphWidth(glyph, out ushort width))
+                    throw new ArgumentException($"Glyph index {glyph} not found in cache.", nameof(glyph));
+                return width;
             }
         }
 
@@ -105,6 +177,12 @@ namespace Consolonia.Core.Text.Fonts
 
         public bool TryGetTable(uint tag, out byte[] table)
         {
+            if (tag == CmapTag)
+            {
+                table = CharacterMap;
+                return true;
+            }
+
             table = Array.Empty<byte>();
             return false;
         }
@@ -122,31 +200,80 @@ namespace Consolonia.Core.Text.Fonts
 #pragma warning disable CA1822 // Mark members as static
         public ushort GetGlyphIndex(string glyphText)
         {
-            ushort glyph;
+            // The number the cmap gives it, so a glyph run built from either draws the same text.
+            if (IsSelfNumbered(glyphText))
+                return glyphText[0];
+
             lock (GlyphCacheSync)
             {
-                if (!GlyphIndexByText.TryGetValue(glyphText, out glyph))
-                {
-                    if (GlyphIndexByText.Count >= ushort.MaxValue)
-                        throw new InvalidOperationException("Glyph cache overflow.");
-                    glyph = (ushort)GlyphTextByIndex.Count;
-                    GlyphTextByIndex[glyph] = glyphText;
-                    GlyphWidthByIndex[glyph] = glyphText.MeasureText();
-                    GlyphIndexByText[glyphText] = glyph;
-                }
-            }
+                if (GlyphIndexByText.TryGetValue(glyphText, out ushort glyph))
+                    return glyph;
 
-            return glyph;
+                int next = FirstInternedGlyph + GlyphIndexByText.Count;
+                if (next > LastInternedGlyph)
+                    return ReplacementGlyph;
+
+                glyph = (ushort)next;
+                GlyphTextByIndex[glyph] = glyphText;
+                GlyphWidthByIndex[glyph] = glyphText.MeasureText();
+                GlyphIndexByText[glyphText] = glyph;
+                return glyph;
+            }
         }
 
         public string GetGlyphText(ushort glyph)
         {
             lock (GlyphCacheSync)
             {
-                if (!GlyphTextByIndex.TryGetValue(glyph, out string text))
+                if (!TryGetGlyphText(glyph, out string text))
                     throw new ArgumentException($"Glyph index {glyph} not found in cache.", nameof(glyph));
                 return text;
             }
+        }
+
+        /// <summary>True when <paramref name="glyphText" /> is one BMP code point, numbered as itself.</summary>
+        private static bool IsSelfNumbered(string glyphText)
+        {
+            return glyphText.Length == 1 && IsSelfNumbered(glyphText[0]);
+        }
+
+        /// <summary>True for a glyph number that is the code point it draws: not .notdef, not interned.</summary>
+        private static bool IsSelfNumbered(ushort glyph)
+        {
+            return glyph != 0 && (glyph < FirstInternedGlyph || glyph > LastInternedGlyph);
+        }
+
+        /// <summary>
+        ///     The text of <paramref name="glyph" />. A self-numbered glyph may never have been through the shaper --
+        ///     it came from the cmap -- so it is filled in on first sight, and <c>.notdef</c> draws as U+FFFD.
+        ///     Call under <see cref="GlyphCacheSync" />.
+        /// </summary>
+        private static bool TryGetGlyphText(ushort glyph, out string text)
+        {
+            if (GlyphTextByIndex.TryGetValue(glyph, out text))
+                return true;
+
+            ushort drawn = glyph == 0 ? ReplacementGlyph : glyph;
+            if (!IsSelfNumbered(drawn))
+                return false;
+
+            text = ((char)drawn).ToString();
+            GlyphTextByIndex[glyph] = text;
+            GlyphWidthByIndex[glyph] = text.MeasureText();
+            return true;
+        }
+
+        /// <summary>The width of <paramref name="glyph" />, filled in as <see cref="TryGetGlyphText" /> does.</summary>
+        private static bool TryGetGlyphWidth(ushort glyph, out ushort width)
+        {
+            if (GlyphWidthByIndex.TryGetValue(glyph, out width))
+                return true;
+
+            if (!TryGetGlyphText(glyph, out _))
+                return false;
+
+            width = GlyphWidthByIndex[glyph];
+            return true;
         }
 
         public ShapedBuffer ShapeText(ReadOnlyMemory<char> text, TextShaperOptions options)
