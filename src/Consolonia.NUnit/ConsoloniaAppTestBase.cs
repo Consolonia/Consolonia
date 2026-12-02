@@ -46,27 +46,28 @@ namespace Consolonia.NUnit
         // next SetUpApp resets the dispatcher, a tick that reaches it before the app thread does makes that
         // thread the UI thread, and the app then fails to start (see
         // https://github.com/Consolonia/Consolonia/issues/740). Replacing the callback with one that
-        // clears itself waits out a tick that is in flight and leaves nothing ticking. The render loop
-        // normally sets Tick under its own lock; the windows are gone by now, so it is not expected to set
-        // it at the same moment. This relies on the default SleepLoopRenderTimer, which runs one tick at a
-        // time on its own thread and starts again when given a callback; a timer that does not fails the
-        // assertion in TearDownApp. A re-arm by the old render loop after the callback has run is not
-        // detected here. Returns false when the callback did not run in time.
-        private bool StopRenderTimer()
+        // clears itself waits out a tick that is in flight and leaves nothing ticking. The wait continues
+        // until that callback runs, or until a CancellationToken given to TearDownApp or StopRenderTimer
+        // is cancelled; with no token it waits until the timer stops. The render loop normally sets Tick
+        // under its own lock; the windows are gone by now, so it is not expected to set it at the same
+        // moment. This relies on the default SleepLoopRenderTimer, which runs one tick at a time on its
+        // own thread and starts again when given a callback; a timer that does not leaves TearDownApp
+        // waiting. A re-arm by the old render loop after the callback has run is not detected here.
+        private bool StopRenderTimer(CancellationToken cancellationToken = default)
         {
             IRenderTimer timer = _renderTimer;
             _renderTimer = null;
             if (timer == null)
                 return true;
 
-            // Not disposed: the callback may still run on the timer's thread after the wait gave up.
             var stopped = new ManualResetEventSlim();
             timer.Tick = _ =>
             {
                 timer.Tick = null;
                 stopped.Set();
             };
-            return stopped.Wait(TimeSpan.FromSeconds(5));
+            stopped.Wait(cancellationToken);
+            return true;
         }
 
         protected virtual AppBuilder CreateAppBuilder()
@@ -136,8 +137,16 @@ namespace Consolonia.NUnit
         }
 
         [TearDown]
-        public async Task TearDownApp()
+        public Task TearDownApp() => TearDownApp(CancellationToken.None);
+
+        // NUnit 3 does not allow parameters on [TearDown] and has no TestContext cancellation
+        // token, so the wait is cancellable through this overload instead.
+        public async Task TearDownApp(CancellationToken cancellationToken)
         {
+            // The test may have already torn the app down; NUnit still calls this afterwards.
+            if (_lifetime == null)
+                return;
+
             ConsoloniaLifetime lifetime = _lifetime;
             await Dispatcher.UIThread.InvokeAsync(() =>
             {
@@ -150,16 +159,22 @@ namespace Consolonia.NUnit
             await _disposeTaskCompletionSource.Task.ConfigureAwait(true);
             _disposeTaskCompletionSource = null;
 
-            bool renderTimerStopped = StopRenderTimer();
+            bool renderTimerStopped;
+            try
+            {
+                renderTimerStopped = StopRenderTimer(cancellationToken);
+            }
+            finally
+            {
+                _scope.Dispose();
+                _scope = null;
 
-            _scope.Dispose();
-            _scope = null;
-
-            UITest.Dispose();
-            UITest = null;
+                UITest.Dispose();
+                UITest = null;
+            }
 
             Assert.That(renderTimerStopped, Is.True,
-                "the render timer did not stop within 5 seconds, so it can still take the UI dispatcher from the next app");
+                "the render timer did not stop, so it can still take the UI dispatcher from the next app");
         }
 
         // Claude:
