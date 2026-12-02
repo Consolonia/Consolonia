@@ -1,3 +1,4 @@
+using System;
 using System.Threading.Tasks;
 using Avalonia.Media;
 using Consolonia.Controls.Brushes;
@@ -87,14 +88,16 @@ namespace Consolonia.Core.Tests
         }
 
         [Test]
-        public async Task OtherThreadsReadTheSnapshot()
+        public async Task OtherThreadsReadOnlyTheSnapshot()
         {
             var lineBrush = new LineBrush { Brush = new SolidColorBrush(Colors.Red), LineStyle = LineStyle.Bold };
 
-            (IBrush brush, LineStyles lineStyle) = await Task.Run(() => (lineBrush.Brush, lineBrush.LineStyle));
+            LineBrushSnapshot snapshot = await Task.Run(() => lineBrush.Snapshot);
+            Assert.AreSame(lineBrush.Snapshot, snapshot);
 
-            Assert.AreSame(lineBrush.Snapshot.Brush, brush);
-            Assert.AreSame(lineBrush.Snapshot.LineStyle, lineStyle);
+            // The properties are not a consistent read off the UI thread, so they are UI-thread only.
+            Assert.ThrowsAsync<InvalidOperationException>(() => Task.Run(() => lineBrush.Brush));
+            Assert.ThrowsAsync<InvalidOperationException>(() => Task.Run(() => lineBrush.LineStyle));
         }
     }
 }

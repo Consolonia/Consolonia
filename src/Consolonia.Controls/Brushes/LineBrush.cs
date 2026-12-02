@@ -1,7 +1,6 @@
 using Avalonia;
 using Avalonia.Animation;
 using Avalonia.Media;
-using Avalonia.Threading;
 
 // ReSharper disable CheckNamespace
 namespace Consolonia.Controls.Brushes
@@ -9,12 +8,6 @@ namespace Consolonia.Controls.Brushes
     /// <summary>
     ///     This brush will draw using a LineStyle
     /// </summary>
-    /// <remarks>
-    ///     Avalonia's compositor only accepts brushes that are <see cref="IImmutableBrush" /> or its own
-    ///     internal render resources, so a <see cref="LineBrush" /> reaches the render thread as it is, even
-    ///     though it can still change. The render thread reads <see cref="Snapshot" /> instead: an immutable
-    ///     copy of the inner brush and line styles that the UI thread replaces whenever either changes.
-    /// </remarks>
     public class LineBrush : Animatable, IImmutableBrush
     {
         public static readonly StyledProperty<IBrush> BrushProperty =
@@ -57,23 +50,13 @@ namespace Consolonia.Controls.Brushes
 
         public IBrush Brush
         {
-            get
-            {
-                if (Dispatcher.UIThread.CheckAccess())
-                    return GetValue(BrushProperty);
-                return _snapshot.Brush;
-            }
+            get => GetValue(BrushProperty);
             set => SetValue(BrushProperty, value);
         }
 
         public LineStyles LineStyle
         {
-            get
-            {
-                if (Dispatcher.UIThread.CheckAccess())
-                    return GetValue(LineStyleProperty);
-                return _snapshot.LineStyle;
-            }
+            get => GetValue(LineStyleProperty);
             set => SetValue(LineStyleProperty, value);
         }
 
