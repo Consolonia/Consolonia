@@ -519,9 +519,7 @@ namespace Consolonia.Core.Drawing
                     //LineCap: PenLineCap.Flat,
                     //LineJoin: PenLineJoin.Miter
                 })
-            {
                 return RaiseExtractColorFromPenNotSupported(pen, out lineStyles);
-            }
 
             IBrush brush = pen.Brush;
 
