@@ -17,7 +17,7 @@ namespace Consolonia.Controls.Brushes
         public static readonly StyledProperty<LineStyles> LineStyleProperty =
             AvaloniaProperty.Register<LineBrush, LineStyles>(ControlUtils.GetStyledPropertyName());
 
-        private volatile LineBrushSnapshot _snapshot = LineBrushSnapshot.Empty;
+        private volatile LineBrushSnapshot _snapshot;
 
         static LineBrush()
         {

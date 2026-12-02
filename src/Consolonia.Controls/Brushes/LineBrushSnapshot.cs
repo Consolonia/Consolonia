@@ -12,8 +12,6 @@ namespace Consolonia.Controls.Brushes
     /// </remarks>
     public sealed class LineBrushSnapshot
     {
-        internal static readonly LineBrushSnapshot Empty = new(null, null);
-
         internal LineBrushSnapshot(IImmutableBrush brush, LineStyles lineStyle)
         {
             Brush = brush;
