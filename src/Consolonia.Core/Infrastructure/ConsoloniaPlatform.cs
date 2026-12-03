@@ -149,7 +149,7 @@ namespace Consolonia.Core.Infrastructure
                     notSupportedRequest.SetHandled(Brushes.Black);
                     break;
                 case NotSupportedRequestCode.ExtractColorFromPenNotSupported:
-                    notSupportedRequest.SetHandled((Colors.Black, new LineStyles
+                    notSupportedRequest.SetHandled(((IBrush)Brushes.Black, new LineStyles
                     {
                         Bottom = LineStyle.SingleLine,
                         Left = LineStyle.SingleLine,
