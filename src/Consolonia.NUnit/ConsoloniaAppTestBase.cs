@@ -21,8 +21,8 @@ namespace Consolonia.NUnit
         private readonly PixelBufferSize _size;
         private TaskCompletionSource _disposeTaskCompletionSource;
         private ConsoloniaLifetime _lifetime;
-        private IDisposable _scope;
         private IRenderTimer _renderTimer;
+        private IDisposable _scope;
 
         protected ConsoloniaAppTestBase(PixelBufferSize size)
         {
@@ -137,7 +137,10 @@ namespace Consolonia.NUnit
         }
 
         [TearDown]
-        public Task TearDownApp() => TearDownApp(CancellationToken.None);
+        public Task TearDownApp()
+        {
+            return TearDownApp(CancellationToken.None);
+        }
 
         // NUnit 3 does not allow parameters on [TearDown] and has no TestContext cancellation
         // token, so the wait is cancellable through this overload instead.
