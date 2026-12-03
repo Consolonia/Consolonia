@@ -8,13 +8,15 @@ The wait is over. After months of passionate building, testing, and refining, **
 
 ## 💡 Quick Start
 
+The generated app targets .NET 8. You need a .NET SDK to build it and the .NET 8 runtime to run it. If you have only a newer SDK installed, install the .NET 8 runtime separately.
+
 The quickest way to get started is to install the dotnet template and create a project using the template:
 ```
 dotnet new install Consolonia.Templates
 ```
 Then you create a project using the template like this:
 ```
-dotnet new consolonia.app
+dotnet new consolonia.app --name MyConsoloniaApp
 ```
 
 And you compile and run it like this:
