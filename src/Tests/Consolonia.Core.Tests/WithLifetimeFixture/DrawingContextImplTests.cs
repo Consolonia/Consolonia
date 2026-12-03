@@ -129,7 +129,7 @@ namespace Consolonia.Core.Tests.WithLifetimeFixture
             if (!FontManager.Current.TryGetGlyphTypeface(Typeface.Default, out GlyphTypeface typeface))
                 throw new InvalidOperationException("Could not get GlyphTypeface");
 
-            const string text = "A￿B";
+            const string text = "A\uFFFFB";
             ushort[] indices = text.Select(c =>
             {
                 typeface.CharacterToGlyphMap.TryGetGlyph(c, out ushort glyph);
