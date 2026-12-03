@@ -50,7 +50,7 @@ namespace Consolonia.Core.Text.Fonts
         ///     <c>OS/2</c>: OS/2 and Windows metrics; weight, width class, and the typographic ascent
         ///     and descent. The name comes from IBM OS/2, where the table started.
         /// </summary>
-        public const uint OS2WindowsMetrics = 'O' << 24 | 'S' << 16 | '/' << 8 | '2';
+        public const uint Os2WindowsMetrics = 'O' << 24 | 'S' << 16 | '/' << 8 | '2';
 
         /// <summary><c>post</c>: PostScript information; italic angle, underline position, fixed pitch.</summary>
         public const uint PostScript = 'p' << 24 | 'o' << 16 | 's' << 8 | 't';

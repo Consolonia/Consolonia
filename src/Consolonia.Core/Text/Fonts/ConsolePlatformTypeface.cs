@@ -162,7 +162,7 @@ namespace Consolonia.Core.Text.Fonts
                     return true;
                 }
 
-                case FontTableTag.OS2WindowsMetrics:
+                case FontTableTag.Os2WindowsMetrics:
                 {
                     byte[] os2 = new byte[86];
 
