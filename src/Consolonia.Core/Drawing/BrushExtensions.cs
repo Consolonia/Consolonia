@@ -28,9 +28,11 @@ namespace Consolonia.Core.Drawing
             // A gradient (or solid) may be wrapped inside a LineBrush; unwrap to the painting brush.
             if (brush is LineBrush lineBrush)
             {
-                if (lineBrush.Brush == null)
+                // Read the inner brush once: the UI thread can replace it while this frame renders.
+                IBrush innerBrush = lineBrush.Snapshot.Brush;
+                if (innerBrush == null)
                     return Colors.Transparent;
-                brush = lineBrush.Brush;
+                brush = innerBrush;
             }
 
             switch (brush)
