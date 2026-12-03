@@ -185,7 +185,11 @@ namespace Consolonia.Core.Drawing
 
         public object GetFeature(Type t)
         {
-            throw new NotImplementedException();
+            // No optional features -- in particular no Skia lease. Null is how a drawing context says so:
+            // ImmediateDrawingContext.TryGetFeature passes this straight back, and callers such as a custom
+            // draw operation asking for ISkiaSharpApiLeaseFeature fall back when it is null. Throwing took
+            // down the render loop instead.
+            return null;
         }
 
         public Matrix Transform
