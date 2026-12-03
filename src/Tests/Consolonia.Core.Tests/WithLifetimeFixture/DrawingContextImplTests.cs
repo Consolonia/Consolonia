@@ -91,6 +91,37 @@ namespace Consolonia.Core.Tests.WithLifetimeFixture
         }
 
         [Test]
+        public void GlyphRunBuiltFromGlyphIndicesAloneGetsAdvancesAndDraws()
+        {
+            // The public GlyphRun constructor that takes only glyph indices asks the font tables for advances.
+            // With maxp saying two glyphs, glyph 0x48 ('H') was out of range, every advance came back zero, and the
+            // run drew nothing.
+            if (!FontManager.Current.TryGetGlyphTypeface(Typeface.Default, out GlyphTypeface typeface))
+                throw new InvalidOperationException("Could not get GlyphTypeface");
+
+            const string text = "Hello ─";
+            ushort[] indices = text.Select(c =>
+            {
+                Assert.IsTrue(typeface.CharacterToGlyphMap.TryGetGlyph(c, out ushort glyph), $"'{c}' not in the map");
+                return glyph;
+            }).ToArray();
+
+            var glyphRun = new GlyphRun(typeface, 1, text.AsMemory(), indices);
+            Assert.That(glyphRun.GlyphInfos.Select(g => g.GlyphAdvance), Is.All.EqualTo(1d));
+            // hmtx carries a bearing for every glyph maxp counts, so reading one stays inside the table.
+            Assert.IsTrue(typeface.TryGetGlyphMetrics(indices[^1], out GlyphMetrics metrics));
+            Assert.AreEqual(1, metrics.Width);
+
+            SetOrigin(_dc, 0, 0);
+            IGlyphRunImpl glyphRunImpl = AvaloniaLocator.Current.GetService<IPlatformRenderInterface>()
+                .CreateGlyphRun(typeface, 1, glyphRun.GlyphInfos, default);
+            _dc.DrawGlyphRun(Brushes.White, glyphRunImpl);
+
+            for (ushort x = 0; x < text.Length; x++)
+                Assert.AreEqual(text[x], _buffer[x, 0].Foreground.Symbol.Character, $"cell {x}");
+        }
+
+        [Test]
         public void TheShaperAndTheCharacterMapNumberAGlyphAlike()
         {
             var textShaper = AvaloniaLocator.Current.GetService<ITextShaperImpl>();

@@ -49,6 +49,8 @@ namespace Consolonia.Core.Text.Fonts
         internal const ushort ReplacementGlyph = 0xFFFD;
 
         private const uint CmapTag = 1668112752u; // 'cmap'
+        private const uint MaxpTag = 1835104368u; // 'maxp'
+        private const uint HmtxTag = 1752003704u; // 'hmtx'
 
         /// <summary>
         ///     Every BMP code point but U+0000 and the surrogates, each to the glyph of the same number: the
@@ -84,6 +86,42 @@ namespace Consolonia.Core.Text.Fonts
             0x00, 0x00, 0xFF, 0xFF, // endCharCode = U+FFFF
             0x00, 0x00, 0xE0, 0x00 // startGlyphID = 0xE000
         ];
+
+        /// <summary>
+        ///     <c>maxp</c> for the numbering above: <see cref="GlyphCount" /> glyphs, so every number the
+        ///     <c>cmap</c> hands out is in range. Avalonia rejects a glyph at or past this count when it looks up an
+        ///     advance, and a <see cref="GlyphRun" /> built from glyph indices alone then has zero advances and
+        ///     draws nothing.
+        /// </summary>
+        /// <remarks>
+        ///     <c>numGlyphs</c> is 16 bits, so 0xFFFF itself is one past the end. Only U+FFFF maps to it, and that
+        ///     is a noncharacter.
+        /// </remarks>
+        private static readonly byte[] MaximumProfile =
+        [
+            0x00, 0x00, 0x50, 0x00, // version = 0.5
+            0xFF, 0xFF // numGlyphs = 0xFFFF
+        ];
+
+        /// <summary>
+        ///     <c>hmtx</c> to go with <see cref="MaximumProfile" />: one full metric (hhea's numberOfHMetrics is 1),
+        ///     which every later glyph shares the advance of, then a zero left side bearing for each of those later
+        ///     glyphs, as the format requires -- Avalonia reads a glyph's bearing from there and would run off the
+        ///     end of a shorter table.
+        /// </summary>
+        /// <remarks>
+        ///     The shared advance is one cell, the design em. A glyph run built from glyph indices with no advances
+        ///     therefore lays a wide character out as one cell; the shaper and callers that supply advances measure
+        ///     the text instead. Widths depend on the console's capabilities, which a fixed table cannot know.
+        /// </remarks>
+        private static readonly Lazy<byte[]> HorizontalMetrics = new(() =>
+        {
+            byte[] hmtx = new byte[4 + 2 * (char.MaxValue - 1)];
+            ushort advanceWidth = MetricsSingleton.DesignEmHeight;
+            hmtx[0] = (byte)(advanceWidth >> 8);
+            hmtx[1] = (byte)advanceWidth;
+            return hmtx;
+        });
 
         private static readonly object GlyphCacheSync = new();
         private static readonly Dictionary<ushort, string> GlyphTextByIndex = new();
@@ -177,10 +215,17 @@ namespace Consolonia.Core.Text.Fonts
 
         public bool TryGetTable(uint tag, out byte[] table)
         {
-            if (tag == CmapTag)
+            switch (tag)
             {
-                table = CharacterMap;
-                return true;
+                case CmapTag:
+                    table = CharacterMap;
+                    return true;
+                case MaxpTag:
+                    table = MaximumProfile;
+                    return true;
+                case HmtxTag:
+                    table = HorizontalMetrics.Value;
+                    return true;
             }
 
             table = Array.Empty<byte>();
