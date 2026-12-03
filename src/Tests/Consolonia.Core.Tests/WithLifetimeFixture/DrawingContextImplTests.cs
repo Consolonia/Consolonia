@@ -122,6 +122,34 @@ namespace Consolonia.Core.Tests.WithLifetimeFixture
         }
 
         [Test]
+        public void GlyphRunFromTheCharacterMapKeepsEveryGlyphBelowTheGlyphCount()
+        {
+            // The cmap once mapped U+FFFF to glyph 0xFFFF, one past maxp's 16-bit count. Avalonia then rejected the
+            // advance lookup for the whole run, so the A and B beside it lost their advances and drew nothing too.
+            if (!FontManager.Current.TryGetGlyphTypeface(Typeface.Default, out GlyphTypeface typeface))
+                throw new InvalidOperationException("Could not get GlyphTypeface");
+
+            const string text = "A￿B";
+            ushort[] indices = text.Select(c =>
+            {
+                typeface.CharacterToGlyphMap.TryGetGlyph(c, out ushort glyph);
+                return glyph;
+            }).ToArray();
+            Assert.That(indices, Is.All.LessThan(typeface.GlyphCount));
+
+            var glyphRun = new GlyphRun(typeface, 1, text.AsMemory(), indices);
+            Assert.That(glyphRun.GlyphInfos.Select(g => g.GlyphAdvance), Is.All.EqualTo(1d));
+
+            SetOrigin(_dc, 0, 0);
+            IGlyphRunImpl glyphRunImpl = AvaloniaLocator.Current.GetService<IPlatformRenderInterface>()
+                .CreateGlyphRun(typeface, 1, glyphRun.GlyphInfos, default);
+            _dc.DrawGlyphRun(Brushes.White, glyphRunImpl);
+
+            Assert.AreEqual('A', _buffer[0, 0].Foreground.Symbol.Character);
+            Assert.AreEqual('B', _buffer[2, 0].Foreground.Symbol.Character);
+        }
+
+        [Test]
         public void TheShaperAndTheCharacterMapNumberAGlyphAlike()
         {
             var textShaper = AvaloniaLocator.Current.GetService<ITextShaperImpl>();

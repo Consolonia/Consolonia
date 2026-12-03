@@ -28,9 +28,10 @@ namespace Consolonia.Core.Text.Fonts
     ///             <c>cmap</c> says the same with two format 12 groups (see <see cref="TryGetTable" />).
     ///         </item>
     ///         <item>
-    ///             Anything else -- a code point above U+FFFF, a grapheme of several code points, U+0000 -- has no
-    ///             number a <c>cmap</c> could give it, and is interned into the surrogate range, which no code
-    ///             point occupies. Those numbers come only from the shaper.
+    ///             Anything else -- a code point above U+FFFF, a grapheme of several code points, U+0000, U+FFFF
+    ///             (one past <see cref="NumGlyphs" />) -- has no number a <c>cmap</c> could give it, and is
+    ///             interned into the surrogate range, which no code point occupies. Those numbers come only from
+    ///             the shaper.
     ///         </item>
     ///     </list>
     /// </remarks>
@@ -48,20 +49,25 @@ namespace Consolonia.Core.Text.Fonts
         /// </summary>
         internal const ushort ReplacementGlyph = 0xFFFD;
 
-        private const uint CmapTag = 1668112752u; // 'cmap'
-        private const uint MaxpTag = 1835104368u; // 'maxp'
-        private const uint HmtxTag = 1752003704u; // 'hmtx'
+        /// <summary>
+        ///     How many glyphs <c>maxp</c> says there are. Every number this typeface hands out, from the
+        ///     <c>cmap</c> or the shaper, is below it: Avalonia rejects a glyph at or past this count when it looks
+        ///     up an advance. <c>numGlyphs</c> is 16 bits, so this is as many as there can be, and glyph 0xFFFF is
+        ///     one past the end -- which is why U+FFFF is not numbered as itself.
+        /// </summary>
+        internal const ushort NumGlyphs = ushort.MaxValue;
 
         /// <summary>
-        ///     Every BMP code point but U+0000 and the surrogates, each to the glyph of the same number: the
-        ///     numbering <see cref="GetGlyphIndex" /> uses. Format 12 is the one Avalonia prefers, and a group in it
-        ///     maps a range to consecutive glyphs, which is exactly "the code point is the glyph".
+        ///     Every BMP code point but U+0000, the surrogates and U+FFFF, each to the glyph of the same number:
+        ///     the numbering <see cref="GetGlyphIndex" /> uses. Format 12 is the one Avalonia prefers, and a group
+        ///     in it maps a range to consecutive glyphs, which is exactly "the code point is the glyph".
         /// </summary>
         /// <remarks>
         ///     Code points above U+FFFF are left out. A glyph number is 16 bits, so they cannot map to themselves,
         ///     and mapping them anywhere else would hand a glyph-run builder a number that draws something else --
         ///     the bug this numbering exists to prevent. Avalonia sends them to font fallback instead, which comes
-        ///     back to this typeface, and the shaper interns them.
+        ///     back to this typeface, and the shaper interns them. U+FFFF, a noncharacter, goes the same way, since
+        ///     its own number is past <see cref="NumGlyphs" />.
         /// </remarks>
         private static readonly byte[] CharacterMap =
         [
@@ -79,28 +85,23 @@ namespace Consolonia.Core.Text.Fonts
             0x00, 0x00, 0x00, 0x02, // numGroups = 2
 
             0x00, 0x00, 0x00, 0x01, // startCharCode = U+0001
-            0x00, 0x00, 0xD7, 0xFF, // endCharCode = U+D7FF
+            .. BigEndian32(FirstInternedGlyph - 1), // endCharCode = U+D7FF
             0x00, 0x00, 0x00, 0x01, // startGlyphID = 1
 
-            0x00, 0x00, 0xE0, 0x00, // startCharCode = U+E000
-            0x00, 0x00, 0xFF, 0xFF, // endCharCode = U+FFFF
-            0x00, 0x00, 0xE0, 0x00 // startGlyphID = 0xE000
+            .. BigEndian32(LastInternedGlyph + 1), // startCharCode = U+E000
+            .. BigEndian32(NumGlyphs - 1), // endCharCode = U+FFFE
+            .. BigEndian32(LastInternedGlyph + 1) // startGlyphID = 0xE000
         ];
 
         /// <summary>
-        ///     <c>maxp</c> for the numbering above: <see cref="GlyphCount" /> glyphs, so every number the
-        ///     <c>cmap</c> hands out is in range. Avalonia rejects a glyph at or past this count when it looks up an
-        ///     advance, and a <see cref="GlyphRun" /> built from glyph indices alone then has zero advances and
-        ///     draws nothing.
+        ///     <c>maxp</c> for the numbering above: <see cref="NumGlyphs" /> glyphs, so every number the
+        ///     <c>cmap</c> hands out is in range. Otherwise a <see cref="GlyphRun" /> built from glyph indices alone
+        ///     has zero advances and draws nothing.
         /// </summary>
-        /// <remarks>
-        ///     <c>numGlyphs</c> is 16 bits, so 0xFFFF itself is one past the end. Only U+FFFF maps to it, and that
-        ///     is a noncharacter.
-        /// </remarks>
         private static readonly byte[] MaximumProfile =
         [
             0x00, 0x00, 0x50, 0x00, // version = 0.5
-            0xFF, 0xFF // numGlyphs = 0xFFFF
+            .. BigEndian16(NumGlyphs) // numGlyphs = 0xFFFF
         ];
 
         /// <summary>
@@ -116,7 +117,7 @@ namespace Consolonia.Core.Text.Fonts
         /// </remarks>
         private static readonly Lazy<byte[]> HorizontalMetrics = new(() =>
         {
-            byte[] hmtx = new byte[4 + 2 * (char.MaxValue - 1)];
+            byte[] hmtx = new byte[4 + 2 * (NumGlyphs - 1)];
             ushort advanceWidth = MetricsSingleton.DesignEmHeight;
             hmtx[0] = (byte)(advanceWidth >> 8);
             hmtx[1] = (byte)advanceWidth;
@@ -217,13 +218,13 @@ namespace Consolonia.Core.Text.Fonts
         {
             switch (tag)
             {
-                case CmapTag:
+                case FontTableTag.Cmap:
                     table = CharacterMap;
                     return true;
-                case MaxpTag:
+                case FontTableTag.Maxp:
                     table = MaximumProfile;
                     return true;
-                case HmtxTag:
+                case FontTableTag.Hmtx:
                     table = HorizontalMetrics.Value;
                     return true;
             }
@@ -236,7 +237,7 @@ namespace Consolonia.Core.Text.Fonts
         public FontWeight Weight { get; init; } = FontWeight.Normal;
         public FontStyle Style { get; init; } = FontStyle.Normal;
         public FontStretch Stretch => FontStretch.Normal;
-        public int GlyphCount => char.MaxValue;
+        public int GlyphCount => NumGlyphs;
 
         public FontMetrics Metrics { get; } = MetricsSingleton;
 
@@ -282,10 +283,23 @@ namespace Consolonia.Core.Text.Fonts
             return glyphText.Length == 1 && IsSelfNumbered(glyphText[0]);
         }
 
-        /// <summary>True for a glyph number that is the code point it draws: not .notdef, not interned.</summary>
+        /// <summary>
+        ///     True for a glyph number that is the code point it draws: not .notdef, not interned, and below
+        ///     <see cref="NumGlyphs" />, as the <c>cmap</c> has it.
+        /// </summary>
         private static bool IsSelfNumbered(ushort glyph)
         {
-            return glyph != 0 && (glyph < FirstInternedGlyph || glyph > LastInternedGlyph);
+            return glyph != 0 && glyph < NumGlyphs && (glyph < FirstInternedGlyph || glyph > LastInternedGlyph);
+        }
+
+        private static byte[] BigEndian16(ushort value)
+        {
+            return [(byte)(value >> 8), (byte)value];
+        }
+
+        private static byte[] BigEndian32(uint value)
+        {
+            return [(byte)(value >> 24), (byte)(value >> 16), (byte)(value >> 8), (byte)value];
         }
 
         /// <summary>
