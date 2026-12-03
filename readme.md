@@ -8,7 +8,7 @@ The wait is over. After months of passionate building, testing, and refining, **
 
 ## 💡 Quick Start
 
-The generated app targets .NET 8. You need a .NET SDK to build it and the .NET 8 runtime to run it. If you have only a newer SDK installed, install the .NET 8 runtime separately.
+The template works with the .NET 10 SDK and generates a project targeting `net8.0` by default. To run it as generated, make sure the .NET 8 runtime is installed. If you only have .NET 10 installed, you can instead change `<TargetFramework>` in the generated `.csproj` to `net10.0` before running the app.
 
 The quickest way to get started is to install the dotnet template and create a project using the template:
 ```
