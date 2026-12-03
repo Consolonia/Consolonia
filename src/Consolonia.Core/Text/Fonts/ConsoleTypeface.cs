@@ -218,13 +218,13 @@ namespace Consolonia.Core.Text.Fonts
         {
             switch (tag)
             {
-                case FontTableTag.Cmap:
+                case FontTableTag.CharacterToGlyphMap:
                     table = CharacterMap;
                     return true;
-                case FontTableTag.Maxp:
+                case FontTableTag.MaximumProfile:
                     table = MaximumProfile;
                     return true;
-                case FontTableTag.Hmtx:
+                case FontTableTag.HorizontalMetrics:
                     table = HorizontalMetrics.Value;
                     return true;
             }

@@ -39,7 +39,7 @@ namespace Consolonia.Core.Text.Fonts
 
             switch (tag)
             {
-                case FontTableTag.Name:
+                case FontTableTag.Naming:
                 {
                     byte[] familyNameBytes = Encoding.BigEndianUnicode.GetBytes(ConsoleTypeface.FamilyName);
                     string subfamilyName = ConsoleTypeface.Style != FontStyle.Normal
@@ -104,7 +104,7 @@ namespace Consolonia.Core.Text.Fonts
                 // one sent each grapheme to font fallback as a run of its own (which, among other things, kept word
                 // trimming from finding word boundaries). Glyph 1 only says "covered": a glyph run built from this
                 // map draws whatever the typeface's glyph 1 is.
-                case FontTableTag.Cmap:
+                case FontTableTag.CharacterToGlyphMap:
                     table = new ReadOnlyMemory<byte>([
                         0x00, 0x00, // version = 0
                         0x00, 0x01, // numTables = 1
@@ -124,14 +124,14 @@ namespace Consolonia.Core.Text.Fonts
                     ]);
                     return true;
 
-                case FontTableTag.Maxp:
+                case FontTableTag.MaximumProfile:
                     table = new ReadOnlyMemory<byte>([
                         0x00, 0x00, 0x50, 0x00, // version = 0.5
                         0x00, 0x02 // numGlyphs = 2 (.notdef, and the one every character maps to)
                     ]);
                     return true;
 
-                case FontTableTag.Hhea:
+                case FontTableTag.HorizontalHeader:
                 {
                     byte[] hhea = new byte[36];
                     hhea[1] = 0x01; // version = 1.0
@@ -162,7 +162,7 @@ namespace Consolonia.Core.Text.Fonts
                     return true;
                 }
 
-                case FontTableTag.Os2:
+                case FontTableTag.OS2WindowsMetrics:
                 {
                     byte[] os2 = new byte[86];
 
@@ -212,7 +212,7 @@ namespace Consolonia.Core.Text.Fonts
                     return true;
                 }
 
-                case FontTableTag.Hmtx:
+                case FontTableTag.HorizontalMetrics:
                 {
                     ushort advanceWidth = metrics.DesignEmHeight;
                     table = new ReadOnlyMemory<byte>([
@@ -222,7 +222,7 @@ namespace Consolonia.Core.Text.Fonts
                     return true;
                 }
 
-                case FontTableTag.Head:
+                case FontTableTag.FontHeader:
                 {
                     byte[] head = new byte[54];
 
@@ -241,7 +241,7 @@ namespace Consolonia.Core.Text.Fonts
                     return true;
                 }
 
-                case FontTableTag.Post:
+                case FontTableTag.PostScript:
                 {
                     byte[] post = new byte[32];
 
