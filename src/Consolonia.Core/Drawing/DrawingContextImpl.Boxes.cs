@@ -315,30 +315,26 @@ namespace Consolonia.Core.Drawing
 
             PixelPoint head = intersectRect.TopLeft;
 
-            TextDecorationLocation textDecoration = pen.Thickness switch
+            bool isUnderline = pen.Thickness switch
             {
-                UnderlineThickness => TextDecorationLocation.Underline,
-                StrikethroughThickness => TextDecorationLocation.Strikethrough,
+                UnderlineThickness => true,
+                StrikethroughThickness => false,
                 _ => throw new ArgumentOutOfRangeException($"Unsupported thickness {pen.Thickness}")
             };
-            bool isUnderline = textDecoration == TextDecorationLocation.Underline;
-
-            UnderlineStyle underlineStyle = GetUnderlineStyle(pen.DashStyle);
+            PixelTextDecoration textDecoration = isUnderline
+                ? GetUnderline(pen.DashStyle)
+                : PixelTextDecoration.Strikethrough;
 
             for (int x = intersectRect.X; x < intersectRect.Right; x++)
             {
                 PixelForeground oldForeground = _pixelBuffer.CellAt(head.X, head.Y).Foreground;
-                UnderlineStyle cellUnderlineStyle =
-                    isUnderline && _underlinedSinceGlyphRun.ContainsExclusive(head) &&
-                    oldForeground.TextDecoration == TextDecorationLocation.Underline
-                        ? UnderlineStyle.Double
-                        : underlineStyle;
                 var newPixelForeground = new PixelForeground(oldForeground.Symbol,
                     oldForeground.Color,
                     oldForeground.Weight,
                     oldForeground.Style,
-                    textDecoration,
-                    cellUnderlineStyle);
+                    isUnderline && _underlinedSinceGlyphRun.ContainsExclusive(head)
+                        ? PixelTextDecoration.DoubleUnderline
+                        : textDecoration);
                 _pixelBuffer.Blend(head, new Pixel(newPixelForeground));
 
                 head = head.WithX(head.X + 1);
@@ -351,16 +347,16 @@ namespace Consolonia.Core.Drawing
         }
 
         // Dashes are in stroke-thickness units: "on" segments no longer than the thickness are dots.
-        private static UnderlineStyle GetUnderlineStyle(IDashStyle dashStyle)
+        private static PixelTextDecoration GetUnderline(IDashStyle dashStyle)
         {
             IReadOnlyList<double> dashes = dashStyle?.Dashes;
             if (dashes is not { Count: > 0 })
-                return UnderlineStyle.Single;
+                return PixelTextDecoration.Underline;
 
             for (int i = 0; i < dashes.Count; i += 2)
                 if (dashes[i] > 1)
-                    return UnderlineStyle.Dashed;
-            return UnderlineStyle.Dotted;
+                    return PixelTextDecoration.DashedUnderline;
+            return PixelTextDecoration.DottedUnderline;
         }
 
         private void FillRectangleWithBrush(IBrush brush, PixelRect pixelRect)

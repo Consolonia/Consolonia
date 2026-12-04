@@ -66,8 +66,7 @@ namespace Consolonia.Core.Infrastructure
         private bool _lastBackgroundIsDefault;
         private Color _lastForeground = Colors.Transparent;
         private FontStyle? _lastStyle;
-        private TextDecorationLocation? _lastTextDecoration;
-        private UnderlineStyle _lastUnderlineStyle;
+        private PixelTextDecoration? _lastTextDecoration;
         private FontWeight? _lastWeight;
 
         /// <summary>What Console.Out was before <see cref="PrepareConsole" /> replaced it.</summary>
@@ -230,7 +229,6 @@ namespace Consolonia.Core.Infrastructure
             _lastForeground = Colors.Transparent;
             _lastStyle = null;
             _lastTextDecoration = null;
-            _lastUnderlineStyle = UnderlineStyle.Single;
             _lastWeight = null;
             _imageEncoder?.Reset();
         }
@@ -469,32 +467,27 @@ namespace Consolonia.Core.Infrastructure
             if (_caretUnknown || !position.Equals(_headBufferPoint))
                 SetCaretPositionInternal(position);
 
-            if (pixel.Foreground.TextDecoration != _lastTextDecoration ||
-                pixel.Foreground.UnderlineStyle != _lastUnderlineStyle)
+            if (pixel.Foreground.TextDecoration != _lastTextDecoration)
             {
                 // reset previous decoration
                 WriteText(_lastTextDecoration switch
                 {
-                    TextDecorationLocation.Strikethrough => Esc.NoStrikethrough,
-                    TextDecorationLocation.Underline => Esc.NoUnderline,
-                    _ => string.Empty
+                    PixelTextDecoration.Strikethrough => Esc.NoStrikethrough,
+                    null => string.Empty,
+                    _ => Esc.NoUnderline
                 });
 
                 // Add new decoration
                 WriteText(pixel.Foreground.TextDecoration switch
                 {
-                    TextDecorationLocation.Underline => pixel.Foreground.UnderlineStyle switch
-                    {
-                        UnderlineStyle.Double => Esc.DoubleUnderline,
-                        UnderlineStyle.Dotted => Esc.DottedUnderline,
-                        UnderlineStyle.Dashed => Esc.DashedUnderline,
-                        _ => Esc.Underline
-                    },
-                    TextDecorationLocation.Strikethrough => Esc.Strikethrough,
+                    PixelTextDecoration.Underline => Esc.Underline,
+                    PixelTextDecoration.DoubleUnderline => Esc.DoubleUnderline,
+                    PixelTextDecoration.DottedUnderline => Esc.DottedUnderline,
+                    PixelTextDecoration.DashedUnderline => Esc.DashedUnderline,
+                    PixelTextDecoration.Strikethrough => Esc.Strikethrough,
                     _ => string.Empty
                 });
                 _lastTextDecoration = pixel.Foreground.TextDecoration;
-                _lastUnderlineStyle = pixel.Foreground.UnderlineStyle;
             }
 
             FontStyle style = pixel.Foreground.Style ?? FontStyle.Normal;

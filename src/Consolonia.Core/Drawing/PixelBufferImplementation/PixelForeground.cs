@@ -24,23 +24,17 @@ namespace Consolonia.Core.Drawing.PixelBufferImplementation
             Weight = null;
             Style = null;
             TextDecoration = null;
-            UnderlineStyle = UnderlineStyle.Single;
         }
 
         public PixelForeground(Symbol symbol, Color color,
             FontWeight? weight = null, FontStyle? style = null,
-            TextDecorationLocation? textDecoration = null,
-            UnderlineStyle underlineStyle = UnderlineStyle.Single)
+            PixelTextDecoration? textDecoration = null)
         {
             Symbol = symbol;
             Color = color;
             Weight = weight;
             Style = style;
             TextDecoration = textDecoration;
-            // Normalized so equality ignores a style that isn't drawn.
-            UnderlineStyle = textDecoration == TextDecorationLocation.Underline
-                ? underlineStyle
-                : UnderlineStyle.Single;
         }
 
 #pragma warning disable CA1051 // Do not declare visible instance fields
@@ -48,8 +42,7 @@ namespace Consolonia.Core.Drawing.PixelBufferImplementation
         public readonly Color Color;
         public readonly FontWeight? Weight;
         public readonly FontStyle? Style;
-        public readonly TextDecorationLocation? TextDecoration;
-        public readonly UnderlineStyle UnderlineStyle;
+        public readonly PixelTextDecoration? TextDecoration;
 #pragma warning restore CA1051 // Do not declare visible instance fields
 
         public bool Equals(PixelForeground other)
@@ -58,18 +51,17 @@ namespace Consolonia.Core.Drawing.PixelBufferImplementation
                    Color.Equals(other.Color) &&
                    Weight == other.Weight &&
                    Style == other.Style &&
-                   TextDecoration == other.TextDecoration &&
-                   UnderlineStyle == other.UnderlineStyle;
+                   TextDecoration == other.TextDecoration;
         }
 
         public PixelForeground Shade()
         {
-            return new PixelForeground(Symbol, Color.Shade(), Weight, Style, TextDecoration, UnderlineStyle);
+            return new PixelForeground(Symbol, Color.Shade(), Weight, Style, TextDecoration);
         }
 
         public PixelForeground Brighten()
         {
-            return new PixelForeground(Symbol, Color.Brighten(), Weight, Style, TextDecoration, UnderlineStyle);
+            return new PixelForeground(Symbol, Color.Brighten(), Weight, Style, TextDecoration);
         }
 
         public PixelForeground Blend(PixelForeground pixelAboveForeground)
@@ -85,8 +77,7 @@ namespace Consolonia.Core.Drawing.PixelBufferImplementation
                 pixelAboveForeground.Color,
                 pixelAboveForeground.Weight ?? Weight,
                 pixelAboveForeground.Style ?? Style,
-                pixelAboveForeground.TextDecoration ?? TextDecoration,
-                pixelAboveForeground.TextDecoration != null ? pixelAboveForeground.UnderlineStyle : UnderlineStyle);
+                pixelAboveForeground.TextDecoration ?? TextDecoration);
         }
 
         public override bool Equals([NotNullWhen(true)] object obj)
@@ -97,7 +88,7 @@ namespace Consolonia.Core.Drawing.PixelBufferImplementation
         public override int GetHashCode()
         {
             return HashCode.Combine(Symbol, Color, (int)(Weight ?? FontWeight.Normal), (int)(Style ?? FontStyle.Normal),
-                TextDecoration, UnderlineStyle);
+                TextDecoration);
         }
 
         public static bool operator ==(PixelForeground left, PixelForeground right)

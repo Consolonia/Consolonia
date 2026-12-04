@@ -19,8 +19,7 @@ namespace Consolonia.Core.Drawing.PixelBufferImplementation
             Color color = Colors.Transparent;
             FontWeight? weight = null;
             FontStyle? style = null;
-            TextDecorationLocation? textDecoration = null;
-            var underlineStyle = UnderlineStyle.Single;
+            PixelTextDecoration? textDecoration = null;
 
             while (reader.Read())
             {
@@ -64,20 +63,16 @@ namespace Consolonia.Core.Drawing.PixelBufferImplementation
                             if (reader.TokenType != JsonTokenType.Null)
                             {
                                 string decorationStr = reader.GetString();
-                                if (Enum.TryParse(decorationStr, out TextDecorationLocation parsedDecoration))
+                                if (Enum.TryParse(decorationStr, out PixelTextDecoration parsedDecoration))
                                     textDecoration = parsedDecoration;
                             }
 
-                            break;
-                        case nameof(PixelForeground.UnderlineStyle):
-                            if (Enum.TryParse(reader.GetString(), out UnderlineStyle parsedUnderlineStyle))
-                                underlineStyle = parsedUnderlineStyle;
                             break;
                     }
                 }
             }
 
-            return new PixelForeground(symbol, color, weight, style, textDecoration, underlineStyle);
+            return new PixelForeground(symbol, color, weight, style, textDecoration);
         }
 
         public override void Write(Utf8JsonWriter writer, PixelForeground value, JsonSerializerOptions options)
@@ -97,9 +92,6 @@ namespace Consolonia.Core.Drawing.PixelBufferImplementation
 
             if (value.TextDecoration.HasValue)
                 writer.WriteString(nameof(PixelForeground.TextDecoration), value.TextDecoration.Value.ToString());
-
-            if (value.UnderlineStyle != UnderlineStyle.Single)
-                writer.WriteString(nameof(PixelForeground.UnderlineStyle), value.UnderlineStyle.ToString());
 
             writer.WriteEndObject();
         }

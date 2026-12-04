@@ -314,8 +314,7 @@ namespace Consolonia.Core.Drawing
                                 : GetContrastColor(cellColor);
                             pixel = new Pixel(
                                 new PixelForeground(new Symbol(cursorChar, 1), foreground,
-                                    pixel.Foreground.Weight, pixel.Foreground.Style, pixel.Foreground.TextDecoration,
-                                    pixel.Foreground.UnderlineStyle),
+                                    pixel.Foreground.Weight, pixel.Foreground.Style, pixel.Foreground.TextDecoration),
                                 pixel.Background, pixel.CaretStyle);
                         }
                     }
@@ -327,8 +326,7 @@ namespace Consolonia.Core.Drawing
                             {
                                 pixel = new Pixel(
                                     new PixelForeground(Symbol.Space, pixel.Foreground.Color, pixel.Foreground.Weight,
-                                        pixel.Foreground.Style, pixel.Foreground.TextDecoration,
-                                        pixel.Foreground.UnderlineStyle), pixel.Background,
+                                        pixel.Foreground.Style, pixel.Foreground.TextDecoration), pixel.Background,
                                     pixel.CaretStyle);
                                 break;
                             }
@@ -345,8 +343,7 @@ namespace Consolonia.Core.Drawing
                         // fallback to spaces instead of empty chars in case wide character at the beginning was overwritten or we detected there is no room for it previously
                         pixel = new Pixel(
                             new PixelForeground(Symbol.Space, pixel.Foreground.Color, pixel.Foreground.Weight,
-                                pixel.Foreground.Style, pixel.Foreground.TextDecoration,
-                                pixel.Foreground.UnderlineStyle), pixel.Background,
+                                pixel.Foreground.Style, pixel.Foreground.TextDecoration), pixel.Background,
                             pixel.CaretStyle);
 
                     {
