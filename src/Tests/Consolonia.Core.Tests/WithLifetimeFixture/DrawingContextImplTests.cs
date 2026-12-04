@@ -373,6 +373,54 @@ namespace Consolonia.Core.Tests.WithLifetimeFixture
             Assert.IsTrue(_buffer[6, 1].Foreground.TextDecoration == null);
         }
 
+        [TestCase(new double[] { 0, 2 }, UnderlineStyle.Dotted)]
+        [TestCase(new double[] { 1, 1 }, UnderlineStyle.Dotted)]
+        [TestCase(new double[] { 3, 2 }, UnderlineStyle.Dashed)]
+        public void DrawLineUnderlineWithDashArray(double[] dashes, UnderlineStyle expected)
+        {
+            DrawText(_dc, 1, 1, "hello", Brushes.Blue);
+            SetOrigin(_dc, 1, 1);
+            _dc.DrawLine(new Pen(Brushes.White, DrawingContextImpl.UnderlineThickness, new DashStyle(dashes, 0)),
+                new Point(0, 0), new Point(6, 0));
+            for (ushort x = 1; x <= 5; x++)
+            {
+                Assert.AreEqual(TextDecorationLocation.Underline, _buffer[x, 1].Foreground.TextDecoration);
+                Assert.AreEqual(expected, _buffer[x, 1].Foreground.UnderlineStyle);
+            }
+        }
+
+        [Test]
+        public void DrawLineUnderlineTwiceIsDouble()
+        {
+            DrawText(_dc, 1, 1, "hello", Brushes.Blue);
+            SetOrigin(_dc, 1, 1);
+            var pen = new Pen(Brushes.White, DrawingContextImpl.UnderlineThickness);
+            _dc.DrawLine(pen, new Point(0, 0), new Point(6, 0));
+            Assert.AreEqual(UnderlineStyle.Single, _buffer[1, 1].Foreground.UnderlineStyle);
+            _dc.DrawLine(pen, new Point(0, 0), new Point(6, 0));
+            for (ushort x = 1; x <= 5; x++)
+            {
+                Assert.AreEqual(TextDecorationLocation.Underline, _buffer[x, 1].Foreground.TextDecoration);
+                Assert.AreEqual(UnderlineStyle.Double, _buffer[x, 1].Foreground.UnderlineStyle);
+            }
+        }
+
+        [Test]
+        public void DrawLineUnderlineAfterNewGlyphRunIsSingle()
+        {
+            var pen = new Pen(Brushes.White, DrawingContextImpl.UnderlineThickness);
+            DrawText(_dc, 1, 1, "hello", Brushes.Blue);
+            SetOrigin(_dc, 1, 1);
+            _dc.DrawLine(pen, new Point(0, 0), new Point(6, 0));
+
+            // Redrawn glyphs keep the old underline; that must not count as a second one.
+            DrawText(_dc, 1, 1, "hello", Brushes.Blue);
+            SetOrigin(_dc, 1, 1);
+            _dc.DrawLine(pen, new Point(0, 0), new Point(6, 0));
+            for (ushort x = 1; x <= 5; x++)
+                Assert.AreEqual(UnderlineStyle.Single, _buffer[x, 1].Foreground.UnderlineStyle);
+        }
+
 
         [Test]
         public void DrawHorizontalLine()

@@ -67,6 +67,7 @@ namespace Consolonia.Core.Infrastructure
         private Color _lastForeground = Colors.Transparent;
         private FontStyle? _lastStyle;
         private TextDecorationLocation? _lastTextDecoration;
+        private UnderlineStyle _lastUnderlineStyle;
         private FontWeight? _lastWeight;
 
         /// <summary>What Console.Out was before <see cref="PrepareConsole" /> replaced it.</summary>
@@ -229,6 +230,7 @@ namespace Consolonia.Core.Infrastructure
             _lastForeground = Colors.Transparent;
             _lastStyle = null;
             _lastTextDecoration = null;
+            _lastUnderlineStyle = UnderlineStyle.Single;
             _lastWeight = null;
             _imageEncoder?.Reset();
         }
@@ -467,7 +469,8 @@ namespace Consolonia.Core.Infrastructure
             if (_caretUnknown || !position.Equals(_headBufferPoint))
                 SetCaretPositionInternal(position);
 
-            if (pixel.Foreground.TextDecoration != _lastTextDecoration)
+            if (pixel.Foreground.TextDecoration != _lastTextDecoration ||
+                pixel.Foreground.UnderlineStyle != _lastUnderlineStyle)
             {
                 // reset previous decoration
                 WriteText(_lastTextDecoration switch
@@ -480,11 +483,18 @@ namespace Consolonia.Core.Infrastructure
                 // Add new decoration
                 WriteText(pixel.Foreground.TextDecoration switch
                 {
-                    TextDecorationLocation.Underline => Esc.Underline,
+                    TextDecorationLocation.Underline => pixel.Foreground.UnderlineStyle switch
+                    {
+                        UnderlineStyle.Double => Esc.DoubleUnderline,
+                        UnderlineStyle.Dotted => Esc.DottedUnderline,
+                        UnderlineStyle.Dashed => Esc.DashedUnderline,
+                        _ => Esc.Underline
+                    },
                     TextDecorationLocation.Strikethrough => Esc.Strikethrough,
                     _ => string.Empty
                 });
                 _lastTextDecoration = pixel.Foreground.TextDecoration;
+                _lastUnderlineStyle = pixel.Foreground.UnderlineStyle;
             }
 
             FontStyle style = pixel.Foreground.Style ?? FontStyle.Normal;

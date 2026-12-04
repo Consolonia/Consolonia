@@ -147,6 +147,7 @@ namespace Consolonia.Core.Drawing.PixelBufferImplementation
                    leftForeground.Weight == rightForeground.Weight &&
                    leftForeground.Style == rightForeground.Style &&
                    leftForeground.TextDecoration == rightForeground.TextDecoration &&
+                   leftForeground.UnderlineStyle == rightForeground.UnderlineStyle &&
                    left.CaretStyle == right.CaretStyle &&
                    string.Equals(leftSymbol.Complex, rightSymbol.Complex, StringComparison.Ordinal);
         }
@@ -167,7 +168,8 @@ namespace Consolonia.Core.Drawing.PixelBufferImplementation
                     Background.Color, // background color becomes the new foreground color
                     Foreground.Weight,
                     Foreground.Style,
-                    Foreground.TextDecoration),
+                    Foreground.TextDecoration,
+                    Foreground.UnderlineStyle),
                 new PixelBackground(Foreground.Color, Background.Image),
                 CaretStyle);
         }
@@ -221,7 +223,8 @@ namespace Consolonia.Core.Drawing.PixelBufferImplementation
                             MergeColors(Foreground.Color, aboveBgColor, true),
                             Foreground.Weight,
                             Foreground.Style,
-                            Foreground.TextDecoration);
+                            Foreground.TextDecoration,
+                            Foreground.UnderlineStyle);
                     else
                         newForeground = pixelAbove.Foreground;
 

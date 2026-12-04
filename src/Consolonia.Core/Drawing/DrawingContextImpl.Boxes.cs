@@ -2,6 +2,7 @@
 //todo: this file is under refactoring. Restore the duplication finder
 
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Avalonia;
 using Avalonia.Media;
@@ -320,21 +321,46 @@ namespace Consolonia.Core.Drawing
                 StrikethroughThickness => TextDecorationLocation.Strikethrough,
                 _ => throw new ArgumentOutOfRangeException($"Unsupported thickness {pen.Thickness}")
             };
+            bool isUnderline = textDecoration == TextDecorationLocation.Underline;
+
+            UnderlineStyle underlineStyle = GetUnderlineStyle(pen.DashStyle);
 
             for (int x = intersectRect.X; x < intersectRect.Right; x++)
             {
                 PixelForeground oldForeground = _pixelBuffer.CellAt(head.X, head.Y).Foreground;
+                UnderlineStyle cellUnderlineStyle =
+                    isUnderline && _underlinedSinceGlyphRun.ContainsExclusive(head) &&
+                    oldForeground.TextDecoration == TextDecorationLocation.Underline
+                        ? UnderlineStyle.Double
+                        : underlineStyle;
                 var newPixelForeground = new PixelForeground(oldForeground.Symbol,
                     oldForeground.Color,
                     oldForeground.Weight,
                     oldForeground.Style,
-                    textDecoration);
+                    textDecoration,
+                    cellUnderlineStyle);
                 _pixelBuffer.Blend(head, new Pixel(newPixelForeground));
 
                 head = head.WithX(head.X + 1);
             }
 
+            if (isUnderline)
+                _underlinedSinceGlyphRun = intersectRect;
+
             ConsoleWindowImpl.DirtyRegions.AddRect(intersectRect);
+        }
+
+        // Dashes are in stroke-thickness units: "on" segments no longer than the thickness are dots.
+        private static UnderlineStyle GetUnderlineStyle(IDashStyle dashStyle)
+        {
+            IReadOnlyList<double> dashes = dashStyle?.Dashes;
+            if (dashes is not { Count: > 0 })
+                return UnderlineStyle.Single;
+
+            for (int i = 0; i < dashes.Count; i += 2)
+                if (dashes[i] > 1)
+                    return UnderlineStyle.Dashed;
+            return UnderlineStyle.Dotted;
         }
 
         private void FillRectangleWithBrush(IBrush brush, PixelRect pixelRect)
