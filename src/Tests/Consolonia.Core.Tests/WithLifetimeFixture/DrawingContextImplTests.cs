@@ -382,10 +382,7 @@ namespace Consolonia.Core.Tests.WithLifetimeFixture
             SetOrigin(_dc, 1, 1);
             _dc.DrawLine(new Pen(Brushes.White, DrawingContextImpl.UnderlineThickness, new DashStyle(dashes, 0)),
                 new Point(0, 0), new Point(6, 0));
-            for (ushort x = 1; x <= 5; x++)
-            {
-                Assert.AreEqual(expected, _buffer[x, 1].Foreground.TextDecoration);
-            }
+            for (ushort x = 1; x <= 5; x++) Assert.AreEqual(expected, _buffer[x, 1].Foreground.TextDecoration);
         }
 
         [Test]
@@ -398,9 +395,7 @@ namespace Consolonia.Core.Tests.WithLifetimeFixture
             Assert.AreEqual(PixelTextDecoration.Underline, _buffer[1, 1].Foreground.TextDecoration);
             _dc.DrawLine(pen, new Point(0, 0), new Point(6, 0));
             for (ushort x = 1; x <= 5; x++)
-            {
                 Assert.AreEqual(PixelTextDecoration.DoubleUnderline, _buffer[x, 1].Foreground.TextDecoration);
-            }
         }
 
         [Test]
