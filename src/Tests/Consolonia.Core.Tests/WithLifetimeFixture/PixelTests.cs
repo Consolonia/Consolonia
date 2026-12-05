@@ -231,7 +231,7 @@ namespace Consolonia.Core.Tests.WithLifetimeFixture
                     Colors.Red,
                     FontWeight.Bold,
                     FontStyle.Italic,
-                    TextDecorationLocation.Underline),
+                    PixelTextDecoration.Underline),
                 new PixelBackground(Colors.Green));
             Pixel newPixel = pixel.Shade();
             Assert.That(newPixel.Foreground.Symbol.Character, Is.EqualTo('a'));
@@ -239,7 +239,7 @@ namespace Consolonia.Core.Tests.WithLifetimeFixture
             Assert.That(newPixel.Background.Color, Is.EqualTo(Colors.Green.Shade()));
             Assert.That(newPixel.Foreground.Weight, Is.EqualTo(FontWeight.Bold));
             Assert.That(newPixel.Foreground.Style, Is.EqualTo(FontStyle.Italic));
-            Assert.That(newPixel.Foreground.TextDecoration, Is.EqualTo(TextDecorationLocation.Underline));
+            Assert.That(newPixel.Foreground.TextDecoration, Is.EqualTo(PixelTextDecoration.Underline));
         }
 
         [Test]
@@ -249,7 +249,7 @@ namespace Consolonia.Core.Tests.WithLifetimeFixture
                     Colors.Red,
                     FontWeight.Bold,
                     FontStyle.Italic,
-                    TextDecorationLocation.Underline),
+                    PixelTextDecoration.Underline),
                 new PixelBackground(Colors.Green));
             Pixel newPixel = pixel.Brighten();
             Assert.That(newPixel.Foreground.Symbol.Character, Is.EqualTo('a'));
@@ -257,7 +257,7 @@ namespace Consolonia.Core.Tests.WithLifetimeFixture
             Assert.That(newPixel.Background.Color, Is.EqualTo(Colors.Green.Brighten()));
             Assert.That(newPixel.Foreground.Weight, Is.EqualTo(FontWeight.Bold));
             Assert.That(newPixel.Foreground.Style, Is.EqualTo(FontStyle.Italic));
-            Assert.That(newPixel.Foreground.TextDecoration, Is.EqualTo(TextDecorationLocation.Underline));
+            Assert.That(newPixel.Foreground.TextDecoration, Is.EqualTo(PixelTextDecoration.Underline));
         }
 
         [Test]
@@ -267,7 +267,7 @@ namespace Consolonia.Core.Tests.WithLifetimeFixture
                     Colors.Red,
                     FontWeight.Bold,
                     FontStyle.Italic,
-                    TextDecorationLocation.Underline),
+                    PixelTextDecoration.Underline),
                 new PixelBackground(Colors.Green));
             Pixel newPixel = pixel.Invert();
             Assert.That(newPixel.Foreground.Symbol.Character, Is.EqualTo('a'));
@@ -275,7 +275,7 @@ namespace Consolonia.Core.Tests.WithLifetimeFixture
             Assert.That(newPixel.Background.Color, Is.EqualTo(Colors.Red));
             Assert.That(newPixel.Foreground.Weight, Is.EqualTo(FontWeight.Bold));
             Assert.That(newPixel.Foreground.Style, Is.EqualTo(FontStyle.Italic));
-            Assert.That(newPixel.Foreground.TextDecoration, Is.EqualTo(TextDecorationLocation.Underline));
+            Assert.That(newPixel.Foreground.TextDecoration, Is.EqualTo(PixelTextDecoration.Underline));
         }
 
 

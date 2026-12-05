@@ -28,7 +28,7 @@ namespace Consolonia.Core.Drawing.PixelBufferImplementation
 
         public PixelForeground(Symbol symbol, Color color,
             FontWeight? weight = null, FontStyle? style = null,
-            TextDecorationLocation? textDecoration = null)
+            PixelTextDecoration? textDecoration = null)
         {
             Symbol = symbol;
             Color = color;
@@ -42,7 +42,7 @@ namespace Consolonia.Core.Drawing.PixelBufferImplementation
         public readonly Color Color;
         public readonly FontWeight? Weight;
         public readonly FontStyle? Style;
-        public readonly TextDecorationLocation? TextDecoration;
+        public readonly PixelTextDecoration? TextDecoration;
 #pragma warning restore CA1051 // Do not declare visible instance fields
 
         public bool Equals(PixelForeground other)
