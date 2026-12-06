@@ -15,6 +15,9 @@ jobs:
     steps:
       - name: Checkout source repository
         uses: actions/checkout@v4
+      # Downstream pull requests restore the newly published NuGet package.
+      - name: Wait for NuGet package indexing
+        run: sleep 300
       - name: Run repo file sync
         uses: BetaHuhn/repo-file-sync-action@v1
         with:
