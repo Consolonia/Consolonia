@@ -45,29 +45,30 @@ namespace Consolonia.NUnit
         // The render timer's thread outlives the app and reads Dispatcher.UIThread on every tick. After the
         // next SetUpApp resets the dispatcher, a tick that reaches it before the app thread does makes that
         // thread the UI thread, and the app then fails to start (see
-        // https://github.com/Consolonia/Consolonia/issues/740). Replacing the callback with one that
-        // clears itself waits out a tick that is in flight and leaves nothing ticking. The wait continues
-        // until that callback runs, or until a CancellationToken given to TearDownApp or StopRenderTimer
-        // is cancelled; with no token it waits until the timer stops. The render loop normally sets Tick
-        // under its own lock; the windows are gone by now, so it is not expected to set it at the same
-        // moment. This relies on the default SleepLoopRenderTimer, which runs one tick at a time on its
-        // own thread and starts again when given a callback; a timer that does not leaves TearDownApp
-        // waiting. A re-arm by the old render loop after the callback has run is not detected here.
-        private bool StopRenderTimer(CancellationToken cancellationToken = default)
+        // https://github.com/Consolonia/Consolonia/issues/740). The platform's StoppableRenderTimer stops
+        // for good and waits out a tick that is in flight, so nothing ticks after this returns, and the
+        // render loop cannot start it again. The wait continues until that tick returns, or until a
+        // CancellationToken given to TearDownApp or StopRenderTimer is cancelled; with no token it waits
+        // until the tick returns, which can be forever if that tick blocks. A cancelled wait has stopped
+        // new ticks but leaves the one in flight running; the timer is kept, so the next TearDownApp
+        // (NUnit calls it after the test) waits for it.
+        private void StopRenderTimer(CancellationToken cancellationToken = default)
         {
-            IRenderTimer timer = _renderTimer;
-            _renderTimer = null;
-            if (timer == null)
-                return true;
-
-            var stopped = new ManualResetEventSlim();
-            timer.Tick = _ =>
+            switch (_renderTimer)
             {
-                timer.Tick = null;
-                stopped.Set();
-            };
-            stopped.Wait(cancellationToken);
-            return true;
+                case null:
+                    return;
+                case StoppableRenderTimer stoppable:
+                    stoppable.Stop(cancellationToken);
+                    _renderTimer = null;
+                    return;
+                default:
+                    IRenderTimer timer = _renderTimer;
+                    _renderTimer = null;
+                    throw new InvalidOperationException(
+                        $"The render timer is a {timer.GetType().Name}, not the platform's StoppableRenderTimer, " +
+                        "so it cannot be stopped and can still take the UI dispatcher from the next app");
+            }
         }
 
         protected virtual AppBuilder CreateAppBuilder()
@@ -87,6 +88,10 @@ namespace Consolonia.NUnit
         [SetUp]
         public async Task SetUpApp()
         {
+            // A teardown whose wait for the render timer was cancelled left it to finish. It has to be done
+            // before the dispatcher is reset below.
+            StopRenderTimer();
+
             UITest = new UnitTestConsole(_size);
             var setupTaskSource = new TaskCompletionSource();
 
@@ -148,7 +153,11 @@ namespace Consolonia.NUnit
         {
             // The test may have already torn the app down; NUnit still calls this afterwards.
             if (_lifetime == null)
+            {
+                // A teardown whose wait for the render timer was cancelled left it to finish here.
+                StopRenderTimer(cancellationToken);
                 return;
+            }
 
             ConsoloniaLifetime lifetime = _lifetime;
             await Dispatcher.UIThread.InvokeAsync(() =>
@@ -162,10 +171,9 @@ namespace Consolonia.NUnit
             await _disposeTaskCompletionSource.Task.ConfigureAwait(true);
             _disposeTaskCompletionSource = null;
 
-            bool renderTimerStopped;
             try
             {
-                renderTimerStopped = StopRenderTimer(cancellationToken);
+                StopRenderTimer(cancellationToken);
             }
             finally
             {
@@ -175,9 +183,6 @@ namespace Consolonia.NUnit
                 UITest.Dispose();
                 UITest = null;
             }
-
-            Assert.That(renderTimerStopped, Is.True,
-                "the render timer did not stop, so it can still take the UI dispatcher from the next app");
         }
 
         // Claude:
