@@ -634,7 +634,8 @@ namespace Consolonia.Core.Tests.WithLifetimeFixture
             new object[] { CreateLinePenFactory(Brushes.Red, LineStyle.Edge), EdgeBoxChars },
             new object[]
                 { CreateLinePenFactory(Brushes.Red, LineStyle.EdgeWide), EdgeWideBoxChars },
-            new object[] { CreateLinePenFactory(Brushes.Red, LineStyle.Bold), BoldBoxChars }
+            new object[] { CreateLinePenFactory(Brushes.Red, LineStyle.Bold), BoldBoxChars },
+            new object[] { (Func<IPen>)(() => new Pen(new LineBrush { Brush = Brushes.Red })), SingleBoxChars }
         };
 
         // NOTE: <Rectangle with stroke in avalonia has interesting semantics
@@ -968,6 +969,18 @@ namespace Consolonia.Core.Tests.WithLifetimeFixture
             Assert.IsTrue(_buffer[0, 3].Foreground.Symbol.Character == '└');
             Assert.AreEqual(_buffer[0, 0].Foreground.Color, _buffer[0, 3].Foreground.Color);
             Assert.AreEqual(_buffer[6, 0].Foreground.Color, _buffer[6, 3].Foreground.Color);
+        }
+
+        [Test]
+        public void DrawRectangleBorderWithLineBrushWithoutLineStyleUsesSingleLine()
+        {
+            var pen = new Pen(new LineBrush { Brush = Brushes.Red });
+
+            Assert.DoesNotThrow(() => _dc.DrawRectangle(null, pen, new Rect(0, 0, 6, 3)));
+            Assert.AreEqual('┌', _buffer[0, 0].Foreground.Symbol.Character);
+            Assert.AreEqual('┐', _buffer[6, 0].Foreground.Symbol.Character);
+            Assert.AreEqual('└', _buffer[0, 3].Foreground.Symbol.Character);
+            Assert.AreEqual('┘', _buffer[6, 3].Foreground.Symbol.Character);
         }
 
         [Test]

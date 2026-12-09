@@ -549,7 +549,7 @@ namespace Consolonia.Core.Drawing
             {
                 // Read the snapshot once: the UI thread can change the LineBrush while this frame renders.
                 LineBrushSnapshot snapshot = lineBrush.Snapshot;
-                lineStyles = snapshot.LineStyle;
+                lineStyles = snapshot.LineStyle ?? new LineStyles();
                 brush = snapshot.Brush;
 
                 // The inner brush was removed (e.g. its DynamicResource was released): nothing to draw.
