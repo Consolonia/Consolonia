@@ -26,6 +26,11 @@ namespace Consolonia.Core.Text
         public const string Italic = "\u001b[3m";
         public const string NoItalic = "\u001b[23m";
         public const string Underline = "\u001b[4m";
+
+        // Plain underline first, as a fallback for terminals without 4:n support.
+        public const string DoubleUnderline = Underline + "\u001b[4:2m";
+        public const string DottedUnderline = Underline + "\u001b[4:4m";
+        public const string DashedUnderline = Underline + "\u001b[4:5m";
         public const string NoUnderline = "\u001b[24m";
         public const string Strikethrough = "\u001b[9m";
         public const string NoStrikethrough = "\u001b[29m";

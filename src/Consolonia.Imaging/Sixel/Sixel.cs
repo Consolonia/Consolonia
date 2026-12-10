@@ -20,14 +20,13 @@ namespace Consolonia.Imaging
         ///     offsets, so they are checked here.
         /// </exception>
         public Sixel(byte[] palette, int paletteCount, byte[] pixels, int width, int height,
-            int cellWidth, int cellHeight)
+            int cellWidth)
         {
             ArgumentNullException.ThrowIfNull(palette);
             ArgumentNullException.ThrowIfNull(pixels);
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(width);
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(height);
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(cellWidth);
-            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(cellHeight);
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(paletteCount);
             ArgumentOutOfRangeException.ThrowIfGreaterThan(paletteCount, 256);
             if (palette.Length < paletteCount * 4)
@@ -75,10 +74,8 @@ namespace Consolonia.Imaging
         /// <param name="width">Width of the image in pixels.</param>
         /// <param name="height">Height of the image in pixels.</param>
         /// <param name="cellWidth">Width of a cell in pixels.</param>
-        /// <param name="cellHeight">Height of a cell in pixels.</param>
         /// <param name="transient">Whether the image is for a single write; see <see cref="IsTransient" />.</param>
-        public static Sixel CreateFromBitmap(byte[] bgrx, int width, int height, int cellWidth, int cellHeight,
-            bool transient = false)
+        public static Sixel CreateFromBitmap(byte[] bgrx, int width, int height, int cellWidth, bool transient = false)
         {
             ArgumentNullException.ThrowIfNull(bgrx);
             // Render and BuildSixelRow index Pixels with unchecked Unsafe.Add offsets derived from
@@ -92,7 +89,7 @@ namespace Consolonia.Imaging
                 bgrx = bgrx[..byteCount];
 
             Quantize(bgrx, out byte[] palette, out int paletteCount, out byte[] indexed);
-            return new Sixel(palette, paletteCount, indexed, width, height, cellWidth, cellHeight)
+            return new Sixel(palette, paletteCount, indexed, width, height, cellWidth)
                 { IsTransient = transient };
         }
 
