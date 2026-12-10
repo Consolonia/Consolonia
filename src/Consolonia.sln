@@ -31,6 +31,7 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "RepoRoot", "RepoRoot", "{13
 		..\Directory.Core.Build.props = ..\Directory.Core.Build.props
 		..\LICENSE = ..\LICENSE
 		..\readme.md = ..\readme.md
+		..\AGENTS.md = ..\AGENTS.md
 	EndProjectSection
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = ".github", ".github", "{0A78BBE3-0723-45C5-C68C-7FAD9E2A6FFB}"

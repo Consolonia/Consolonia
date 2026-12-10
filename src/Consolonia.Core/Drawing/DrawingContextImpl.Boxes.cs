@@ -2,6 +2,7 @@
 //todo: this file is under refactoring. Restore the duplication finder
 
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Avalonia;
 using Avalonia.Media;
@@ -141,7 +142,7 @@ namespace Consolonia.Core.Drawing
                 // based on the brush we need to adjust
                 // * single/doubleline brushes we need to expand the fill to be 1 pixel larger on each side
                 // * Edge brushes we need to shrink the fill to be 1 pixel smaller on each side
-                if (pen.Brush is LineBrush lineBrush && lineBrush.HasEdgeLineStyle())
+                if (pen.Brush is LineBrush lineBrush && lineBrush.Snapshot.HasEdgeLineStyle())
                     // shrink fill so that edge pen can be drawn around it.
                     DrawRectangleInternal(brush, null,
                         new Rect(rect.Position.X + 1, rect.Position.Y + 1, rect.Width - 1, rect.Height - 1));
@@ -207,7 +208,7 @@ namespace Consolonia.Core.Drawing
             if (pen is null
                 or { Thickness: 0 }
                 or { Brush: null }
-                or { Brush: LineBrush { Brush: null } }) return;
+                or { Brush: LineBrush { Snapshot.Brush: null } }) return;
 
             // The four edges share one gradient that spans the whole rectangle, so pass the rectangle bounds
             // as the gradient bounds rather than letting each edge sample its own (1-cell-thick) extent.
@@ -314,12 +315,15 @@ namespace Consolonia.Core.Drawing
 
             PixelPoint head = intersectRect.TopLeft;
 
-            TextDecorationLocation textDecoration = pen.Thickness switch
+            bool isUnderline = pen.Thickness switch
             {
-                UnderlineThickness => TextDecorationLocation.Underline,
-                StrikethroughThickness => TextDecorationLocation.Strikethrough,
+                UnderlineThickness => true,
+                StrikethroughThickness => false,
                 _ => throw new ArgumentOutOfRangeException($"Unsupported thickness {pen.Thickness}")
             };
+            PixelTextDecoration textDecoration = isUnderline
+                ? GetUnderline(pen.DashStyle)
+                : PixelTextDecoration.Strikethrough;
 
             for (int x = intersectRect.X; x < intersectRect.Right; x++)
             {
@@ -328,13 +332,31 @@ namespace Consolonia.Core.Drawing
                     oldForeground.Color,
                     oldForeground.Weight,
                     oldForeground.Style,
-                    textDecoration);
+                    isUnderline && _underlinedSinceGlyphRun.ContainsExclusive(head)
+                        ? PixelTextDecoration.DoubleUnderline
+                        : textDecoration);
                 _pixelBuffer.Blend(head, new Pixel(newPixelForeground));
 
                 head = head.WithX(head.X + 1);
             }
 
+            if (isUnderline)
+                _underlinedSinceGlyphRun = intersectRect;
+
             ConsoleWindowImpl.DirtyRegions.AddRect(intersectRect);
+        }
+
+        // Dashes are in stroke-thickness units: "on" segments no longer than the thickness are dots.
+        private static PixelTextDecoration GetUnderline(IDashStyle dashStyle)
+        {
+            IReadOnlyList<double> dashes = dashStyle?.Dashes;
+            if (dashes is not { Count: > 0 })
+                return PixelTextDecoration.Underline;
+
+            for (int i = 0; i < dashes.Count; i += 2)
+                if (dashes[i] > 1)
+                    return PixelTextDecoration.DashedUnderline;
+            return PixelTextDecoration.DottedUnderline;
         }
 
         private void FillRectangleWithBrush(IBrush brush, PixelRect pixelRect)
@@ -519,18 +541,20 @@ namespace Consolonia.Core.Drawing
                     //LineCap: PenLineCap.Flat,
                     //LineJoin: PenLineJoin.Miter
                 })
-            {
-                (IBrush unsupportedBrush, lineStyles) = ConsoloniaPlatform.RaiseNotSupported<(IBrush, LineStyles)>(
-                    NotSupportedRequestCode.ExtractColorFromPenNotSupported, null, pen);
-                return unsupportedBrush;
-            }
+                return RaiseExtractColorFromPenNotSupported(pen, out lineStyles);
 
             IBrush brush = pen.Brush;
 
             if (brush is LineBrush lineBrush)
             {
-                lineStyles = lineBrush.LineStyle;
-                brush = lineBrush.Brush;
+                // Read the snapshot once: the UI thread can change the LineBrush while this frame renders.
+                LineBrushSnapshot snapshot = lineBrush.Snapshot;
+                lineStyles = snapshot.LineStyle ?? new LineStyles();
+                brush = snapshot.Brush;
+
+                // The inner brush was removed (e.g. its DynamicResource was released): nothing to draw.
+                if (brush == null)
+                    return null;
             }
             else
             {
@@ -541,8 +565,14 @@ namespace Consolonia.Core.Drawing
                 return brush;
 
             // unwrapped brush is something we can't paint a line with (e.g. an image/visual brush)
-            return ConsoloniaPlatform.RaiseNotSupported<IBrush>(
+            return RaiseExtractColorFromPenNotSupported(pen, out lineStyles);
+        }
+
+        private static IBrush RaiseExtractColorFromPenNotSupported(IPen pen, out LineStyles lineStyles)
+        {
+            (IBrush unsupportedBrush, lineStyles) = ConsoloniaPlatform.RaiseNotSupported<(IBrush, LineStyles)>(
                 NotSupportedRequestCode.ExtractColorFromPenNotSupported, null, pen);
+            return unsupportedBrush;
         }
 
 
