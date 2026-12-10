@@ -349,11 +349,11 @@ namespace Consolonia.Core.Tests.WithLifetimeFixture
             _dc.DrawLine(new Pen(Brushes.White, DrawingContextImpl.StrikethroughThickness), new Point(0, 0),
                 new Point(6, 0));
             Assert.IsTrue(_buffer[0, 0].Foreground.TextDecoration == null);
-            Assert.IsTrue(_buffer[1, 0].Foreground.TextDecoration == TextDecorationLocation.Strikethrough);
-            Assert.IsTrue(_buffer[2, 0].Foreground.TextDecoration == TextDecorationLocation.Strikethrough);
-            Assert.IsTrue(_buffer[3, 0].Foreground.TextDecoration == TextDecorationLocation.Strikethrough);
-            Assert.IsTrue(_buffer[4, 0].Foreground.TextDecoration == TextDecorationLocation.Strikethrough);
-            Assert.IsTrue(_buffer[5, 0].Foreground.TextDecoration == TextDecorationLocation.Strikethrough);
+            Assert.IsTrue(_buffer[1, 0].Foreground.TextDecoration == PixelTextDecoration.Strikethrough);
+            Assert.IsTrue(_buffer[2, 0].Foreground.TextDecoration == PixelTextDecoration.Strikethrough);
+            Assert.IsTrue(_buffer[3, 0].Foreground.TextDecoration == PixelTextDecoration.Strikethrough);
+            Assert.IsTrue(_buffer[4, 0].Foreground.TextDecoration == PixelTextDecoration.Strikethrough);
+            Assert.IsTrue(_buffer[5, 0].Foreground.TextDecoration == PixelTextDecoration.Strikethrough);
             Assert.IsTrue(_buffer[6, 0].Foreground.TextDecoration == null);
         }
 
@@ -365,12 +365,53 @@ namespace Consolonia.Core.Tests.WithLifetimeFixture
             _dc.DrawLine(new Pen(Brushes.White, DrawingContextImpl.UnderlineThickness), new Point(0, 0),
                 new Point(6, 0));
             Assert.IsTrue(_buffer[0, 1].Foreground.TextDecoration == null);
-            Assert.IsTrue(_buffer[1, 1].Foreground.TextDecoration == TextDecorationLocation.Underline);
-            Assert.IsTrue(_buffer[2, 1].Foreground.TextDecoration == TextDecorationLocation.Underline);
-            Assert.IsTrue(_buffer[3, 1].Foreground.TextDecoration == TextDecorationLocation.Underline);
-            Assert.IsTrue(_buffer[4, 1].Foreground.TextDecoration == TextDecorationLocation.Underline);
-            Assert.IsTrue(_buffer[5, 1].Foreground.TextDecoration == TextDecorationLocation.Underline);
+            Assert.IsTrue(_buffer[1, 1].Foreground.TextDecoration == PixelTextDecoration.Underline);
+            Assert.IsTrue(_buffer[2, 1].Foreground.TextDecoration == PixelTextDecoration.Underline);
+            Assert.IsTrue(_buffer[3, 1].Foreground.TextDecoration == PixelTextDecoration.Underline);
+            Assert.IsTrue(_buffer[4, 1].Foreground.TextDecoration == PixelTextDecoration.Underline);
+            Assert.IsTrue(_buffer[5, 1].Foreground.TextDecoration == PixelTextDecoration.Underline);
             Assert.IsTrue(_buffer[6, 1].Foreground.TextDecoration == null);
+        }
+
+        [TestCase(new double[] { 0, 2 }, PixelTextDecoration.DottedUnderline)]
+        [TestCase(new double[] { 1, 1 }, PixelTextDecoration.DottedUnderline)]
+        [TestCase(new double[] { 3, 2 }, PixelTextDecoration.DashedUnderline)]
+        public void DrawLineUnderlineWithDashArray(double[] dashes, PixelTextDecoration expected)
+        {
+            DrawText(_dc, 1, 1, "hello", Brushes.Blue);
+            SetOrigin(_dc, 1, 1);
+            _dc.DrawLine(new Pen(Brushes.White, DrawingContextImpl.UnderlineThickness, new DashStyle(dashes, 0)),
+                new Point(0, 0), new Point(6, 0));
+            for (ushort x = 1; x <= 5; x++) Assert.AreEqual(expected, _buffer[x, 1].Foreground.TextDecoration);
+        }
+
+        [Test]
+        public void DrawLineUnderlineTwiceIsDouble()
+        {
+            DrawText(_dc, 1, 1, "hello", Brushes.Blue);
+            SetOrigin(_dc, 1, 1);
+            var pen = new Pen(Brushes.White, DrawingContextImpl.UnderlineThickness);
+            _dc.DrawLine(pen, new Point(0, 0), new Point(6, 0));
+            Assert.AreEqual(PixelTextDecoration.Underline, _buffer[1, 1].Foreground.TextDecoration);
+            _dc.DrawLine(pen, new Point(0, 0), new Point(6, 0));
+            for (ushort x = 1; x <= 5; x++)
+                Assert.AreEqual(PixelTextDecoration.DoubleUnderline, _buffer[x, 1].Foreground.TextDecoration);
+        }
+
+        [Test]
+        public void DrawLineUnderlineAfterNewGlyphRunIsSingle()
+        {
+            var pen = new Pen(Brushes.White, DrawingContextImpl.UnderlineThickness);
+            DrawText(_dc, 1, 1, "hello", Brushes.Blue);
+            SetOrigin(_dc, 1, 1);
+            _dc.DrawLine(pen, new Point(0, 0), new Point(6, 0));
+
+            // Redrawn glyphs keep the old underline; that must not count as a second one.
+            DrawText(_dc, 1, 1, "hello", Brushes.Blue);
+            SetOrigin(_dc, 1, 1);
+            _dc.DrawLine(pen, new Point(0, 0), new Point(6, 0));
+            for (ushort x = 1; x <= 5; x++)
+                Assert.AreEqual(PixelTextDecoration.Underline, _buffer[x, 1].Foreground.TextDecoration);
         }
 
 
