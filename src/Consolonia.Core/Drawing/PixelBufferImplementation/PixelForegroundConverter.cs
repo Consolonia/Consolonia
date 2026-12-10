@@ -19,7 +19,7 @@ namespace Consolonia.Core.Drawing.PixelBufferImplementation
             Color color = Colors.Transparent;
             FontWeight? weight = null;
             FontStyle? style = null;
-            TextDecorationLocation? textDecoration = null;
+            PixelTextDecoration? textDecoration = null;
 
             while (reader.Read())
             {
@@ -63,7 +63,7 @@ namespace Consolonia.Core.Drawing.PixelBufferImplementation
                             if (reader.TokenType != JsonTokenType.Null)
                             {
                                 string decorationStr = reader.GetString();
-                                if (Enum.TryParse(decorationStr, out TextDecorationLocation parsedDecoration))
+                                if (Enum.TryParse(decorationStr, out PixelTextDecoration parsedDecoration))
                                     textDecoration = parsedDecoration;
                             }
 

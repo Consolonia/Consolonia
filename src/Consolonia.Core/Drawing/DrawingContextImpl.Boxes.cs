@@ -2,6 +2,7 @@
 //todo: this file is under refactoring. Restore the duplication finder
 
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Avalonia;
 using Avalonia.Media;
@@ -314,12 +315,15 @@ namespace Consolonia.Core.Drawing
 
             PixelPoint head = intersectRect.TopLeft;
 
-            TextDecorationLocation textDecoration = pen.Thickness switch
+            bool isUnderline = pen.Thickness switch
             {
-                UnderlineThickness => TextDecorationLocation.Underline,
-                StrikethroughThickness => TextDecorationLocation.Strikethrough,
+                UnderlineThickness => true,
+                StrikethroughThickness => false,
                 _ => throw new ArgumentOutOfRangeException($"Unsupported thickness {pen.Thickness}")
             };
+            PixelTextDecoration textDecoration = isUnderline
+                ? GetUnderline(pen.DashStyle)
+                : PixelTextDecoration.Strikethrough;
 
             for (int x = intersectRect.X; x < intersectRect.Right; x++)
             {
@@ -328,13 +332,31 @@ namespace Consolonia.Core.Drawing
                     oldForeground.Color,
                     oldForeground.Weight,
                     oldForeground.Style,
-                    textDecoration);
+                    isUnderline && _underlinedSinceGlyphRun.ContainsExclusive(head)
+                        ? PixelTextDecoration.DoubleUnderline
+                        : textDecoration);
                 _pixelBuffer.Blend(head, new Pixel(newPixelForeground));
 
                 head = head.WithX(head.X + 1);
             }
 
+            if (isUnderline)
+                _underlinedSinceGlyphRun = intersectRect;
+
             ConsoleWindowImpl.DirtyRegions.AddRect(intersectRect);
+        }
+
+        // Dashes are in stroke-thickness units: "on" segments no longer than the thickness are dots.
+        private static PixelTextDecoration GetUnderline(IDashStyle dashStyle)
+        {
+            IReadOnlyList<double> dashes = dashStyle?.Dashes;
+            if (dashes is not { Count: > 0 })
+                return PixelTextDecoration.Underline;
+
+            for (int i = 0; i < dashes.Count; i += 2)
+                if (dashes[i] > 1)
+                    return PixelTextDecoration.DashedUnderline;
+            return PixelTextDecoration.DottedUnderline;
         }
 
         private void FillRectangleWithBrush(IBrush brush, PixelRect pixelRect)

@@ -62,6 +62,37 @@
                            TextDecorations="Underline"
                            HorizontalAlignment="Left"
                            Margin="1 0" />
+                <TextBlock Text="Double underline"
+                           HorizontalAlignment="Left"
+                           Margin="1 0">
+                    <TextBlock.TextDecorations>
+                        <TextDecorationCollection>
+                            <TextDecoration Location="Underline" />
+                            <TextDecoration Location="Underline" />
+                        </TextDecorationCollection>
+                    </TextBlock.TextDecorations>
+                </TextBlock>
+                <TextBlock Text="Dotted underline"
+                           HorizontalAlignment="Left"
+                           Margin="1 0">
+                    <TextBlock.TextDecorations>
+                        <TextDecorationCollection>
+                            <TextDecoration Location="Underline"
+                                            StrokeDashArray="0,2"
+                                            StrokeLineCap="Round" />
+                        </TextDecorationCollection>
+                    </TextBlock.TextDecorations>
+                </TextBlock>
+                <TextBlock Text="Dashed underline"
+                           HorizontalAlignment="Left"
+                           Margin="1 0">
+                    <TextBlock.TextDecorations>
+                        <TextDecorationCollection>
+                            <TextDecoration Location="Underline"
+                                            StrokeDashArray="3,2" />
+                        </TextDecorationCollection>
+                    </TextBlock.TextDecorations>
+                </TextBlock>
                 <TextBlock Text="Strikethrough"
                            HorizontalAlignment="Left"
                            TextDecorations="Strikethrough"
