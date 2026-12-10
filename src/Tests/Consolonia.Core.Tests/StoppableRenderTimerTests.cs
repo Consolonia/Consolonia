@@ -7,7 +7,7 @@ using NUnit.Framework;
 namespace Consolonia.Core.Tests
 {
     [TestFixture]
-    internal class StoppableRenderTimerTests
+    public class StoppableRenderTimerTests
     {
         private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(10);
 
@@ -18,6 +18,23 @@ namespace Consolonia.Core.Tests
         private static StoppableRenderTimer CreateTimer()
         {
             return new StoppableRenderTimer(200);
+        }
+
+        // Arms the timer with a callback that counts itself and blocks until released, and returns once the
+        // first call has entered it.
+        private static (ManualResetEventSlim Release, Counter Calls) StartBlockingTick(StoppableRenderTimer timer)
+        {
+            var entered = new ManualResetEventSlim();
+            var release = new ManualResetEventSlim();
+            var calls = new Counter();
+            timer.Tick = _ =>
+            {
+                Interlocked.Increment(ref calls.Value);
+                entered.Set();
+                release.Wait(Timeout);
+            };
+            Assert.That(entered.Wait(Timeout), Is.True);
+            return (release, calls);
         }
 
         [Test]
@@ -46,16 +63,7 @@ namespace Consolonia.Core.Tests
         public void StopWaitsForTickInFlight()
         {
             StoppableRenderTimer timer = CreateTimer();
-            var entered = new ManualResetEventSlim();
-            var release = new ManualResetEventSlim();
-            int calls = 0;
-            timer.Tick = _ =>
-            {
-                Interlocked.Increment(ref calls);
-                entered.Set();
-                release.Wait(Timeout);
-            };
-            Assert.That(entered.Wait(Timeout), Is.True);
+            (ManualResetEventSlim release, Counter calls) = StartBlockingTick(timer);
 
             Task stop = Task.Run(() => timer.Stop());
             // Stop clears the callback before it waits: this observes that the timer is stopped.
@@ -65,9 +73,9 @@ namespace Consolonia.Core.Tests
 
             release.Set();
             Assert.That(stop.Wait(Timeout), Is.True);
-            int afterStop = Volatile.Read(ref calls);
+            int afterStop = Volatile.Read(ref calls.Value);
             Thread.Sleep(200);
-            Assert.That(Volatile.Read(ref calls), Is.EqualTo(afterStop), "the timer ticked after Stop returned");
+            Assert.That(Volatile.Read(ref calls.Value), Is.EqualTo(afterStop), "the timer ticked after Stop returned");
         }
 
         [Test]
@@ -85,13 +93,13 @@ namespace Consolonia.Core.Tests
         {
             StoppableRenderTimer timer = CreateTimer();
             timer.Stop();
-            int calls = 0;
+            var calls = new Counter();
 
             // The old render loop wakes up after the stop and arms the timer again.
-            timer.Tick = _ => Interlocked.Increment(ref calls);
+            timer.Tick = _ => Interlocked.Increment(ref calls.Value);
 
             Thread.Sleep(300);
-            Assert.That(Volatile.Read(ref calls), Is.Zero);
+            Assert.That(Volatile.Read(ref calls.Value), Is.Zero);
             Assert.That(timer.Tick, Is.Null);
         }
 
@@ -99,26 +107,19 @@ namespace Consolonia.Core.Tests
         public void TickReplacedWhileStoppingDoesNotRunAgain()
         {
             StoppableRenderTimer timer = CreateTimer();
-            var entered = new ManualResetEventSlim();
-            var release = new ManualResetEventSlim();
-            int lateCalls = 0;
-            timer.Tick = _ =>
-            {
-                entered.Set();
-                release.Wait(Timeout);
-            };
-            Assert.That(entered.Wait(Timeout), Is.True);
+            (ManualResetEventSlim release, _) = StartBlockingTick(timer);
+            var lateCalls = new Counter();
 
             Task stop = Task.Run(() => timer.Stop());
             // The render loop sets its callback while the tick is still running and the stop is waiting.
             // Stop clears the callback before it waits: wait for that stopped state before replacing it.
             Assert.That(SpinWait.SpinUntil(() => timer.Tick == null, Timeout), Is.True);
-            timer.Tick = _ => Interlocked.Increment(ref lateCalls);
+            timer.Tick = _ => Interlocked.Increment(ref lateCalls.Value);
             release.Set();
 
             Assert.That(stop.Wait(Timeout), Is.True);
             Thread.Sleep(200);
-            Assert.That(Volatile.Read(ref lateCalls), Is.Zero);
+            Assert.That(Volatile.Read(ref lateCalls.Value), Is.Zero);
         }
 
         [Test]
@@ -139,27 +140,18 @@ namespace Consolonia.Core.Tests
         public void CancellingTheWaitThrowsAndTimerStaysStopped()
         {
             StoppableRenderTimer timer = CreateTimer();
-            var entered = new ManualResetEventSlim();
-            var release = new ManualResetEventSlim();
-            int calls = 0;
-            timer.Tick = _ =>
-            {
-                Interlocked.Increment(ref calls);
-                entered.Set();
-                release.Wait(Timeout);
-            };
-            Assert.That(entered.Wait(Timeout), Is.True);
+            (ManualResetEventSlim release, Counter calls) = StartBlockingTick(timer);
 
             using var cts = new CancellationTokenSource(TimeSpan.FromMilliseconds(100));
             Assert.Throws<OperationCanceledException>(() => timer.Stop(cts.Token));
 
             // Cancelling gave up only the wait: the timer must not be armed again.
-            timer.Tick = _ => Interlocked.Increment(ref calls);
+            timer.Tick = _ => Interlocked.Increment(ref calls.Value);
             Assert.That(timer.Tick, Is.Null);
 
             release.Set();
             Thread.Sleep(200);
-            Assert.That(Volatile.Read(ref calls), Is.EqualTo(1));
+            Assert.That(Volatile.Read(ref calls.Value), Is.EqualTo(1));
         }
 
         [Test]
@@ -167,19 +159,19 @@ namespace Consolonia.Core.Tests
         {
             StoppableRenderTimer timer = CreateTimer();
             var enough = new CountdownEvent(3);
-            int calls = 0;
+            var calls = new Counter();
             timer.Tick = _ =>
             {
-                Interlocked.Increment(ref calls);
+                Interlocked.Increment(ref calls.Value);
                 if (!enough.IsSet)
                     enough.Signal();
             };
 
             Assert.That(enough.Wait(Timeout), Is.True);
             timer.Stop();
-            int afterStop = Volatile.Read(ref calls);
+            int afterStop = Volatile.Read(ref calls.Value);
             Thread.Sleep(100);
-            Assert.That(Volatile.Read(ref calls), Is.EqualTo(afterStop));
+            Assert.That(Volatile.Read(ref calls.Value), Is.EqualTo(afterStop));
         }
 
         [Test]
@@ -217,6 +209,43 @@ namespace Consolonia.Core.Tests
             releaseB.Set();
             Assert.That(returnedFromStopB.Wait(Timeout), Is.True);
             timerA.Stop();
+        }
+
+        [Test]
+        public void DisposeTwiceAndStopAfterDisposeDoNotThrow()
+        {
+            StoppableRenderTimer timer = CreateTimer();
+            var ticked = new ManualResetEventSlim();
+            timer.Tick = _ => ticked.Set();
+            Assert.That(ticked.Wait(Timeout), Is.True);
+
+            timer.Dispose();
+            timer.Dispose();
+
+            Assert.That(() => timer.Stop(), Throws.Nothing);
+            timer.Tick = _ => ticked.Set();
+            Assert.That(timer.Tick, Is.Null);
+        }
+
+        [Test]
+        public void DisposeFromInsideTickDoesNotThrow()
+        {
+            StoppableRenderTimer timer = CreateTimer();
+            var disposed = new ManualResetEventSlim();
+            timer.Tick = _ =>
+            {
+                // An exception here escapes to the timer thread; disposed is only set if both calls return.
+                timer.Dispose();
+                timer.Stop();
+                disposed.Set();
+            };
+
+            Assert.That(disposed.Wait(Timeout), Is.True);
+        }
+
+        private sealed class Counter
+        {
+            public int Value;
         }
     }
 }

@@ -59,8 +59,10 @@ namespace Consolonia.NUnit
                 case null:
                     return;
                 case StoppableRenderTimer stoppable:
+                    // A cancelled wait throws here and keeps the timer, still undisposed, for the next teardown.
                     stoppable.Stop(cancellationToken);
                     _renderTimer = null;
+                    stoppable.Dispose();
                     return;
                 default:
                     IRenderTimer timer = _renderTimer;
