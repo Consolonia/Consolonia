@@ -74,9 +74,8 @@
         </TabItem>
         <TabItem Header="RawMouse">
             <Grid ColumnDefinitions="* *">
-                <Grid RowDefinitions="Auto Auto Auto *"
-                      PointerEntered="OnRawMouseEntered"
-                      PointerExited="OnRawMouseExited"
+                <Grid x:Name="RawMouseArea"
+                      RowDefinitions="Auto Auto Auto *"
                       Background="Transparent">
                     <TextBlock HorizontalAlignment="Center"
                                TextDecorations="Underline">

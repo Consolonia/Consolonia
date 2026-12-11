@@ -160,6 +160,17 @@ namespace Consolonia.NUnit
             });
         }
 
+        public async Task MouseInput(RawPointerEventType eventType, Point point, Vector? wheelDelta = null,
+            RawInputModifiers modifiers = RawInputModifiers.None)
+        {
+            await Dispatcher.UIThread.InvokeAsync(
+                    () => MouseEvent?.Invoke(eventType, point, wheelDelta, modifiers),
+                    DispatcherPriority.Input)
+                .GetTask()
+                .ConfigureAwait(true);
+            await WaitRendered().ConfigureAwait(true);
+        }
+
         public async Task KeyInput(params Key[] keys)
         {
             foreach (Key key in keys) await KeyInput(key).ConfigureAwait(true);
