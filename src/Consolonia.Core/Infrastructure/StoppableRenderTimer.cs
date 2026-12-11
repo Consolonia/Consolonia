@@ -38,6 +38,22 @@ namespace Consolonia.Core.Infrastructure
             _onInnerTick = OnInnerTick;
         }
 
+        /// <summary>
+        ///     Stops the timer permanently like <see cref="Stop" />, but does not wait for a callback that is
+        ///     running.
+        /// </summary>
+        public void Dispose()
+        {
+            lock (_lock)
+            {
+                if (_disposed)
+                    return;
+                _disposed = true;
+                StopUnderLock();
+                DisposeIdleIfUnused();
+            }
+        }
+
         public Action<TimeSpan> Tick
         {
             get
@@ -95,22 +111,6 @@ namespace Consolonia.Core.Infrastructure
                     _waiting--;
                     DisposeIdleIfUnused();
                 }
-            }
-        }
-
-        /// <summary>
-        ///     Stops the timer permanently like <see cref="Stop" />, but does not wait for a callback that is
-        ///     running.
-        /// </summary>
-        public void Dispose()
-        {
-            lock (_lock)
-            {
-                if (_disposed)
-                    return;
-                _disposed = true;
-                StopUnderLock();
-                DisposeIdleIfUnused();
             }
         }
 
