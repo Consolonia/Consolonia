@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Platform;
+using Avalonia.Rendering;
 using Avalonia.Threading;
 using Consolonia.Core.Drawing.PixelBufferImplementation;
 using Consolonia.Core.Infrastructure;
@@ -20,6 +21,7 @@ namespace Consolonia.NUnit
         private readonly PixelBufferSize _size;
         private TaskCompletionSource _disposeTaskCompletionSource;
         private ConsoloniaLifetime _lifetime;
+        private IRenderTimer _renderTimer;
         private IDisposable _scope;
 
         protected ConsoloniaAppTestBase(PixelBufferSize size)
@@ -40,6 +42,37 @@ namespace Consolonia.NUnit
             method!.Invoke(null, null);
         }
 
+        // The render timer's thread outlives the app and reads Dispatcher.UIThread on every tick. After the
+        // next SetUpApp resets the dispatcher, a tick that reaches it before the app thread does makes that
+        // thread the UI thread, and the app then fails to start (see
+        // https://github.com/Consolonia/Consolonia/issues/740). The platform's StoppableRenderTimer stops
+        // for good and waits out a tick that is in flight, so nothing ticks after this returns, and the
+        // render loop cannot start it again. The wait continues until that tick returns, or until a
+        // CancellationToken given to TearDownApp or StopRenderTimer is cancelled; with no token it waits
+        // until the tick returns, which can be forever if that tick blocks. A cancelled wait has stopped
+        // new ticks but leaves the one in flight running; the timer is kept, so the next TearDownApp
+        // (NUnit calls it after the test) waits for it.
+        private void StopRenderTimer(CancellationToken cancellationToken = default)
+        {
+            switch (_renderTimer)
+            {
+                case null:
+                    return;
+                case StoppableRenderTimer stoppable:
+                    // A cancelled wait throws here and keeps the timer, still undisposed, for the next teardown.
+                    stoppable.Stop(cancellationToken);
+                    _renderTimer = null;
+                    stoppable.Dispose();
+                    return;
+                default:
+                    IRenderTimer timer = _renderTimer;
+                    _renderTimer = null;
+                    throw new InvalidOperationException(
+                        $"The render timer is a {timer.GetType().Name}, not the platform's StoppableRenderTimer, " +
+                        "so it cannot be stopped and can still take the UI dispatcher from the next app");
+            }
+        }
+
         protected virtual AppBuilder CreateAppBuilder()
         {
             return AppBuilder.Configure<TApp>()
@@ -57,6 +90,10 @@ namespace Consolonia.NUnit
         [SetUp]
         public async Task SetUpApp()
         {
+            // A teardown whose wait for the render timer was cancelled left it to finish. It has to be done
+            // before the dispatcher is reset below.
+            StopRenderTimer();
+
             UITest = new UnitTestConsole(_size);
             var setupTaskSource = new TaskCompletionSource();
 
@@ -72,6 +109,7 @@ namespace Consolonia.NUnit
                 _scope = AvaloniaLocator.EnterScope();
                 _lifetime = ApplicationStartup.CreateLifetime(CreateAppBuilder(), Args);
                 UITest.SetupLifetime(_lifetime);
+                _renderTimer = AvaloniaLocator.Current.GetService<IRenderTimer>();
                 setupTaskSource.SetResult();
                 _lifetime.Start(Args);
 
@@ -106,8 +144,23 @@ namespace Consolonia.NUnit
         }
 
         [TearDown]
-        public async Task TearDownApp()
+        public Task TearDownApp()
         {
+            return TearDownApp(CancellationToken.None);
+        }
+
+        // NUnit 3 does not allow parameters on [TearDown] and has no TestContext cancellation
+        // token, so the wait is cancellable through this overload instead.
+        public async Task TearDownApp(CancellationToken cancellationToken)
+        {
+            // The test may have already torn the app down; NUnit still calls this afterwards.
+            if (_lifetime == null)
+            {
+                // A teardown whose wait for the render timer was cancelled left it to finish here.
+                StopRenderTimer(cancellationToken);
+                return;
+            }
+
             ConsoloniaLifetime lifetime = _lifetime;
             await Dispatcher.UIThread.InvokeAsync(() =>
             {
@@ -120,11 +173,18 @@ namespace Consolonia.NUnit
             await _disposeTaskCompletionSource.Task.ConfigureAwait(true);
             _disposeTaskCompletionSource = null;
 
-            _scope.Dispose();
-            _scope = null;
+            try
+            {
+                StopRenderTimer(cancellationToken);
+            }
+            finally
+            {
+                _scope.Dispose();
+                _scope = null;
 
-            UITest.Dispose();
-            UITest = null;
+                UITest.Dispose();
+                UITest = null;
+            }
         }
 
         // Claude:
