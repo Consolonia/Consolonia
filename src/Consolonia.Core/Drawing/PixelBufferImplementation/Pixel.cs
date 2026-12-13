@@ -52,7 +52,7 @@ namespace Consolonia.Core.Drawing.PixelBufferImplementation
             Color foregroundColor,
             FontStyle style = FontStyle.Normal,
             FontWeight weight = FontWeight.Normal,
-            TextDecorationLocation? textDecorations = null) : this(
+            PixelTextDecoration? textDecorations = null) : this(
             new PixelForeground(symbol, foregroundColor, weight, style, textDecorations),
             PixelBackground.Transparent)
         {

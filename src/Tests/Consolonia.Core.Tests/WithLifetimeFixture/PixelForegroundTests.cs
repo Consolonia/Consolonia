@@ -64,13 +64,13 @@ namespace Consolonia.Core.Tests.WithLifetimeFixture
         public void ConstructorWithSymbolAndTextDecorations()
         {
             var symbol = new Symbol('a');
-            TextDecorationLocation? textDecoration = TextDecorationLocation.Underline;
+            PixelTextDecoration? textDecoration = PixelTextDecoration.Underline;
             var pixelForeground = new PixelForeground(symbol, Colors.Red, textDecoration: textDecoration);
             Assert.That(pixelForeground.Color, Is.EqualTo(Colors.Red));
             Assert.That(pixelForeground.Symbol.Character, Is.EqualTo('a'));
             Assert.IsNull(pixelForeground.Weight);
             Assert.IsNull(pixelForeground.Style);
-            Assert.That(pixelForeground.TextDecoration, Is.EqualTo(TextDecorationLocation.Underline));
+            Assert.That(pixelForeground.TextDecoration, Is.EqualTo(PixelTextDecoration.Underline));
         }
 
         [Test]
@@ -107,7 +107,7 @@ namespace Consolonia.Core.Tests.WithLifetimeFixture
                          new(new Symbol('a'), Colors.Blue),
                          new(new Symbol('a'), Colors.Red, FontWeight.Bold),
                          new(new Symbol('a'), Colors.Red, style: FontStyle.Italic),
-                         new(new Symbol('a'), Colors.Red, textDecoration: TextDecorationLocation.Underline)
+                         new(new Symbol('a'), Colors.Red, textDecoration: PixelTextDecoration.Underline)
                      })
             {
                 Assert.That(!pixelForeground.Equals((object)variation));
@@ -135,13 +135,13 @@ namespace Consolonia.Core.Tests.WithLifetimeFixture
             var pixelForeground = new PixelForeground(symbol, Colors.Red);
             var symbolAbove = new Symbol('b');
             var pixelForegroundAbove = new PixelForeground(symbolAbove, Colors.Blue, FontWeight.Bold, FontStyle.Italic,
-                TextDecorationLocation.Underline);
+                PixelTextDecoration.Underline);
             PixelForeground newPixelForeground = pixelForeground.Blend(pixelForegroundAbove);
             Assert.That(newPixelForeground.Color, Is.EqualTo(Colors.Blue));
             Assert.That(newPixelForeground.Symbol.Character, Is.EqualTo('b'));
             Assert.That(newPixelForeground.Weight, Is.EqualTo(FontWeight.Bold));
             Assert.That(newPixelForeground.Style, Is.EqualTo(FontStyle.Italic));
-            Assert.That(newPixelForeground.TextDecoration, Is.EqualTo(TextDecorationLocation.Underline));
+            Assert.That(newPixelForeground.TextDecoration, Is.EqualTo(PixelTextDecoration.Underline));
         }
 
         [Test]
@@ -187,7 +187,7 @@ namespace Consolonia.Core.Tests.WithLifetimeFixture
         public void JsonSerialization2()
         {
             var pixelForeground = new PixelForeground(new Symbol('a'), Colors.Red, FontWeight.Bold,
-                FontStyle.Italic, TextDecorationLocation.Underline);
+                FontStyle.Italic, PixelTextDecoration.Underline);
             string json = JsonSerializer.Serialize(pixelForeground);
             var pixelForeground2 = JsonSerializer.Deserialize<PixelForeground>(json);
             Assert.That(pixelForeground.Equals(pixelForeground2));

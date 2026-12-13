@@ -247,8 +247,8 @@ namespace Consolonia.Imaging
                         .CopyTo(runIndexed.AsSpan(y * runWidth));
 
                 // transient: the bytes are kept by the run cache, not by a sixel nothing holds on to
-                byte[] rendered = new Sixel(palette, paletteCount, runIndexed, runWidth, cellHeight, cellWidth,
-                    cellHeight) { IsTransient = true }.Render().ToArray();
+                byte[] rendered = new Sixel(palette, paletteCount, runIndexed, runWidth, cellHeight, cellWidth)
+                    { IsTransient = true }.Render().ToArray();
                 ArrayPool<byte>.Shared.Return(runIndexed);
                 _renderedRuns.Add(run.Key, rendered);
                 _runs[r] = run with { Rendered = rendered };

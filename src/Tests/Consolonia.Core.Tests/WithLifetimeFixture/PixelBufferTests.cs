@@ -28,7 +28,7 @@ namespace Consolonia.Core.Tests.WithLifetimeFixture
                     buffer[x, y] = new Pixel(new Symbol("👍"), Colors.Blue);
                 else if (x % 3 == 2)
                     buffer[x, y] = new Pixel(new Symbol($"{x}"), Colors.White, FontStyle.Italic,
-                        FontWeight.Bold, TextDecorationLocation.Underline);
+                        FontWeight.Bold, PixelTextDecoration.Underline);
 
             return buffer;
         }
@@ -53,7 +53,7 @@ namespace Consolonia.Core.Tests.WithLifetimeFixture
                         Assert.That(buffer[x, y].Foreground.Color == Colors.White);
                         Assert.That(buffer[x, y].Foreground.Style == FontStyle.Italic);
                         Assert.That(buffer[x, y].Foreground.Weight == FontWeight.Bold);
-                        Assert.That(buffer[x, y].Foreground.TextDecoration == TextDecorationLocation.Underline);
+                        Assert.That(buffer[x, y].Foreground.TextDecoration == PixelTextDecoration.Underline);
                         break;
                 }
         }

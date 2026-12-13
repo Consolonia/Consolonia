@@ -45,8 +45,8 @@ namespace Consolonia.Benchmarks
             for (int i = 0; i < 5 * 4; i += 4)
                 _flatCell[i] = _flatCell[i + 1] = _flatCell[i + 2] = 0x20;
 
-            _sixel = Sixel.CreateFromBitmap(_bitmap, Width, Height, CellWidth, CellHeight);
-            _cellSixel = Sixel.CreateFromBitmap(_photoCell, CellWidth, CellHeight, CellWidth, CellHeight);
+            _sixel = Sixel.CreateFromBitmap(_bitmap, Width, Height, CellWidth);
+            _cellSixel = Sixel.CreateFromBitmap(_photoCell, CellWidth, CellHeight, CellWidth);
         }
 
         /// <summary>One cell of few colors, indexed exactly: what a brush stroke costs per cell.</summary>
@@ -68,7 +68,7 @@ namespace Consolonia.Benchmarks
         [Benchmark]
         public object QuantizeFull()
         {
-            return Sixel.CreateFromBitmap(_bitmap, Width, Height, CellWidth, CellHeight);
+            return Sixel.CreateFromBitmap(_bitmap, Width, Height, CellWidth);
         }
 
         // Render() caches its bytes on the instance, so without a fresh Sixel per invocation this
@@ -77,8 +77,7 @@ namespace Consolonia.Benchmarks
         [IterationSetup(Target = nameof(SerializeToBytes))]
         public void SetupSerializeToBytes()
         {
-            _sixel = new Sixel(_sixel.Palette, _sixel.PaletteCount, _sixel.Pixels, Width, Height, CellWidth,
-                CellHeight);
+            _sixel = new Sixel(_sixel.Palette, _sixel.PaletteCount, _sixel.Pixels, Width, Height, CellWidth);
         }
 
         [Benchmark]
@@ -95,7 +94,7 @@ namespace Consolonia.Benchmarks
         public int SerializeOneCell()
         {
             var cell = new Sixel(_cellSixel.Palette, _cellSixel.PaletteCount, _cellSixel.Pixels,
-                CellWidth, CellHeight, CellWidth, CellHeight);
+                CellWidth, CellHeight, CellWidth);
             return cell.Render().Length;
         }
     }

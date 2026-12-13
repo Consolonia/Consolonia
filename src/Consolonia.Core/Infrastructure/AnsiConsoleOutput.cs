@@ -66,7 +66,7 @@ namespace Consolonia.Core.Infrastructure
         private bool _lastBackgroundIsDefault;
         private Color _lastForeground = Colors.Transparent;
         private FontStyle? _lastStyle;
-        private TextDecorationLocation? _lastTextDecoration;
+        private PixelTextDecoration? _lastTextDecoration;
         private FontWeight? _lastWeight;
 
         /// <summary>What Console.Out was before <see cref="PrepareConsole" /> replaced it.</summary>
@@ -472,16 +472,19 @@ namespace Consolonia.Core.Infrastructure
                 // reset previous decoration
                 WriteText(_lastTextDecoration switch
                 {
-                    TextDecorationLocation.Strikethrough => Esc.NoStrikethrough,
-                    TextDecorationLocation.Underline => Esc.NoUnderline,
-                    _ => string.Empty
+                    PixelTextDecoration.Strikethrough => Esc.NoStrikethrough,
+                    null => string.Empty,
+                    _ => Esc.NoUnderline
                 });
 
                 // Add new decoration
                 WriteText(pixel.Foreground.TextDecoration switch
                 {
-                    TextDecorationLocation.Underline => Esc.Underline,
-                    TextDecorationLocation.Strikethrough => Esc.Strikethrough,
+                    PixelTextDecoration.Underline => Esc.Underline,
+                    PixelTextDecoration.DoubleUnderline => Esc.DoubleUnderline,
+                    PixelTextDecoration.DottedUnderline => Esc.DottedUnderline,
+                    PixelTextDecoration.DashedUnderline => Esc.DashedUnderline,
+                    PixelTextDecoration.Strikethrough => Esc.Strikethrough,
                     _ => string.Empty
                 });
                 _lastTextDecoration = pixel.Foreground.TextDecoration;

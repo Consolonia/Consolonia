@@ -25,6 +25,10 @@ namespace Consolonia.Core.Drawing
         private readonly RenderTarget _renderTarget;
         private Matrix _transform = Matrix.Identity;
 
+        // A second underline over these cells before the next glyph run is a double underline.
+        // The cell's own decoration can't tell: glyphs blended over it keep the previous frame's underline.
+        private PixelRect _underlinedSinceGlyphRun;
+
         public DrawingContextImpl(ConsoleWindowImpl consoleWindowImpl, RenderTarget renderTarget)
         {
             ConsoleWindowImpl = consoleWindowImpl;
@@ -65,6 +69,8 @@ namespace Consolonia.Core.Drawing
 
         public void DrawGlyphRun(IBrush foreground, IGlyphRunImpl glyphRun)
         {
+            _underlinedSinceGlyphRun = default;
+
             if (glyphRun.FontRenderingEmSize.IsNearlyEqual(0)) return;
 
             if (glyphRun is not GlyphRunImpl glyphRunImpl)
