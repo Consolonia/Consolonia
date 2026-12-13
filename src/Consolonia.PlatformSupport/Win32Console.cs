@@ -130,9 +130,7 @@ namespace Consolonia.PlatformSupport
                     await WaitPauseTaskIfNecessaryAsync();
                     INPUT_RECORD[] inputRecords = ReadInputRecords();
                     var clipboard = AvaloniaLocator.Current.GetService<IClipboard>();
-                    if (clipboard != null &&
-                        inputRecords.Where(evt => evt.EventType == EVENT_TYPE.KEY_EVENT).Skip(1).Any())
-                        // when console is translating CTRL+V to sequence of key strokes it comes in as multiple key events.
+                    if (clipboard != null && MayBeClipboardPaste(inputRecords))
                         await ProcessClipboardInputAsync(clipboard, inputRecords);
                     else
                         await DispatchInputAsync(() =>
@@ -142,6 +140,15 @@ namespace Consolonia.PlatformSupport
                         });
                 }
             });
+        }
+
+        internal static bool MayBeClipboardPaste(INPUT_RECORD[] inputRecords)
+        {
+            // when console is translating CTRL+V to sequence of key strokes it comes in as multiple key events.
+            // Only a character can be matched against the clipboard, so without one the keys would stay held.
+            return inputRecords.Where(evt => evt.EventType == EVENT_TYPE.KEY_EVENT).Skip(1).Any() &&
+                   inputRecords.Any(evt => evt.EventType == EVENT_TYPE.KEY_EVENT &&
+                                           evt.Event.KeyEvent.bKeyDown && evt.Event.KeyEvent.uChar != 0);
         }
 
         /// <summary>
@@ -230,7 +237,8 @@ namespace Consolonia.PlatformSupport
                     }
                 });
 
-                inputRecords = ReadInputRecords();
+                if (!breakTheLoop)
+                    inputRecords = ReadInputRecords();
             }
         }
 
