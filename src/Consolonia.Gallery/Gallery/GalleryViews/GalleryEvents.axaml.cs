@@ -19,6 +19,8 @@ namespace Consolonia.Gallery.Gallery.GalleryViews
         public GalleryEvents()
         {
             InitializeComponent();
+            RawMouseArea.AttachedToVisualTree += OnRawMouseAreaAttached;
+            RawMouseArea.DetachedFromVisualTree += OnRawMouseAreaDetached;
 
             DataContext = new EventsViewModel();
         }
@@ -27,6 +29,10 @@ namespace Consolonia.Gallery.Gallery.GalleryViews
 
         private void OnRawMouse(RawPointerEventType type, Point point, Vector? nullable, RawInputModifiers modifiers)
         {
+            // ConsoleWindowImpl updates pointer-over state first. Subscribing on PointerEntered misses the current event.
+            if (!RawMouseArea.IsPointerOver)
+                return;
+
             var eventViewModel = new RawMouseEventViewModel(type, point, nullable, modifiers);
             ViewModel.AddRawMouseEvent(eventViewModel);
             ViewModel.SelectedRawMouseEvent = eventViewModel;
@@ -102,16 +108,17 @@ namespace Consolonia.Gallery.Gallery.GalleryViews
             }
         }
 
-        private void OnRawMouseEntered(object sender, PointerEventArgs e)
-        {
-            EnsureConsole();
-            _console.MouseEvent += OnRawMouse;
-        }
-
-        private void OnRawMouseExited(object sender, PointerEventArgs e)
+        private void OnRawMouseAreaAttached(object sender, VisualTreeAttachmentEventArgs e)
         {
             EnsureConsole();
             _console.MouseEvent -= OnRawMouse;
+            _console.MouseEvent += OnRawMouse;
+        }
+
+        private void OnRawMouseAreaDetached(object sender, VisualTreeAttachmentEventArgs e)
+        {
+            if (_console != null)
+                _console.MouseEvent -= OnRawMouse;
         }
 
         private void OnRawKeyboardGotFocus(object sender, FocusChangedEventArgs e)
