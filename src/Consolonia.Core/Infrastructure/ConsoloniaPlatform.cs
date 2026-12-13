@@ -47,7 +47,7 @@ namespace Consolonia.Core.Infrastructure
 
         public void Initialize()
         {
-            var renderTimer = new SleepLoopRenderTimer(30);
+            var renderTimer = new StoppableRenderTimer(30);
 
             NotSupported += InternalWorkaroundsIgnore;
             NotSupported += KeyInputIgnore;
