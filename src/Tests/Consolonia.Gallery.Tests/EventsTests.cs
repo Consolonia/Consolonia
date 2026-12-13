@@ -22,15 +22,25 @@ namespace Consolonia.Gallery.Tests
             await UITest.KeyInput(Key.Right, Key.Right);
             await UITest.AssertHasText("Raw Mouse Events");
 
-            var (view, inside, outside) = await Dispatcher.UIThread.InvokeAsync(() =>
+            var (view, rawMouseArea, inside, outside) = await Dispatcher.UIThread.InvokeAsync(() =>
             {
                 var lifetime = (IClassicDesktopStyleApplicationLifetime)Application.Current.ApplicationLifetime;
-                Window window = lifetime.MainWindow;
-                var events = window.FindDescendantOfType<GalleryEvents>();
-                Point Center(Control control) => control.TranslatePoint(
-                    new Point(control.Bounds.Width / 2, control.Bounds.Height / 2), window).Value;
-                return (events, Center(events.FindControl<Grid>("RawMouseArea")),
-                    Center(events.FindControl<ListBox>("RawMouseEvents")));
+                Window window = lifetime.MainWindow
+                    ?? throw new AssertionException("Gallery main window was not found.");
+                GalleryEvents events = window.FindDescendantOfType<GalleryEvents>()
+                    ?? throw new AssertionException("GalleryEvents view was not found in the main window.");
+                Grid area = events.FindControl<Grid>("RawMouseArea")
+                    ?? throw new AssertionException("RawMouseArea control was not found in GalleryEvents.");
+                ListBox list = events.FindControl<ListBox>("RawMouseEvents")
+                    ?? throw new AssertionException("RawMouseEvents control was not found in GalleryEvents.");
+
+                Point Center(Control control, string name) =>
+                    control.TranslatePoint(
+                        new Point(control.Bounds.Width / 2, control.Bounds.Height / 2), window)
+                    ?? throw new AssertionException(
+                        $"Could not translate center of '{name}' to main window coordinates.");
+
+                return (events, area, Center(area, "RawMouseArea"), Center(list, "RawMouseEvents"));
             });
 
             await Click(inside);
@@ -40,10 +50,17 @@ namespace Consolonia.Gallery.Tests
             await Click(inside);
             await AssertClicks(2);
 
-            await Dispatcher.UIThread.InvokeAsync(() => ((TabItem)view.FindDescendantOfType<TabControl>().SelectedItem).Focus());
+            await Dispatcher.UIThread.InvokeAsync(() =>
+            {
+                TabControl tabControl = view.FindDescendantOfType<TabControl>()
+                    ?? throw new AssertionException("TabControl was not found in GalleryEvents.");
+                if (tabControl.SelectedItem is not TabItem selectedTab)
+                    throw new AssertionException("Selected item in GalleryEvents TabControl was not a TabItem.");
+                selectedTab.Focus();
+            });
             await UITest.KeyInput(Key.Left);
             await Dispatcher.UIThread.InvokeAsync(() =>
-                Assert.That(view.FindControl<Grid>("RawMouseArea").IsAttachedToVisualTree(), Is.False));
+                Assert.That(rawMouseArea.IsAttachedToVisualTree(), Is.False));
             await Click(inside);
             await AssertClicks(2);
 
