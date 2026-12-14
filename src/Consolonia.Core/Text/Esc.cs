@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Text;
 using Avalonia.Media;
 
 namespace Consolonia.Core.Text
@@ -251,6 +252,15 @@ namespace Consolonia.Core.Text
         public static string SetWindowTitle(string title)
         {
             return $"\u001b]0;{title}\u0007";
+        }
+
+        /// <summary>
+        ///     OSC 52: put <paramref name="text" /> on the terminal's clipboard, which is the clipboard of the
+        ///     machine the terminal runs on, even when the application runs over SSH.
+        /// </summary>
+        public static string SetClipboard(string text)
+        {
+            return $"\u001b]52;c;{Convert.ToBase64String(Encoding.UTF8.GetBytes(text))}\u001b\\";
         }
 
         /// <summary>
