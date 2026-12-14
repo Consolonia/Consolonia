@@ -83,11 +83,8 @@ namespace Consolonia
             else if (OperatingSystem.IsLinux())
             {
                 if (IsWslPlatform())
-                {
                     clipboardImpl = new WslClipboard();
-                }
                 else if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("DISPLAY")))
-                {
                     try
                     {
                         clipboardImpl = new X11Clipboard();
@@ -95,11 +92,8 @@ namespace Consolonia
                     catch (X11ClipboardException)
                     {
                     }
-                }
                 else if (IsSshSession(Environment.GetEnvironmentVariable))
-                {
                     clipboardImpl = CreateTerminalClipboard(Environment.GetEnvironmentVariable);
-                }
 
                 if (clipboardImpl == null)
                     try
