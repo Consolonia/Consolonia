@@ -10,6 +10,9 @@ group:
         repo-file-sync.yml
         release.yml
         native_aot_smoke.yml
+    - source: AGENTS.md
+      dest: AGENTS.md
+      deleteOrphaned: true
     - source: global.json
       dest: global.json
       deleteOrphaned: true
