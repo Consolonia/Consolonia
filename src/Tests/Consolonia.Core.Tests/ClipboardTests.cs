@@ -48,6 +48,20 @@ namespace Consolonia.Core.Tests
             Assert.That(output.Written, Is.Empty);
         }
 
+        [Test]
+        public async Task Osc52ClipboardClearsTheTerminalClipboard()
+        {
+            var output = new RecordingConsoleOutput();
+            var clipboard = new Osc52Clipboard(output);
+            await clipboard.SetTextAsync("secret");
+            output.Written.Clear();
+
+            await clipboard.ClearAsync();
+
+            Assert.That(output.Written, Is.EqualTo(new[] { "\u001b]52;c;\u001b\\", "flush" }));
+            Assert.That(await clipboard.GetTextAsync(), Is.Null);
+        }
+
         [TestCase("SSH_TTY", "/dev/pts/0", true)]
         [TestCase("SSH_CONNECTION", "10.0.0.2 52000 10.0.0.1 22", true)]
         [TestCase("TERM", "xterm-256color", false)]

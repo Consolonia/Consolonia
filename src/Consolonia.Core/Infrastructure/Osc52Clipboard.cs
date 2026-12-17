@@ -27,8 +27,21 @@ namespace Consolonia.Core.Infrastructure
         {
             await base.SetTextAsync(text);
 
+            if (text != null)
+                WriteToTerminal(text);
+        }
+
+        public override async Task ClearAsync()
+        {
+            await base.ClearAsync();
+
+            WriteToTerminal(string.Empty);
+        }
+
+        private void WriteToTerminal(string text)
+        {
             IConsoleOutput output = _output ?? AvaloniaLocator.Current.GetService<IConsole>();
-            if (text == null || output == null)
+            if (output == null)
                 return;
 
             output.WriteText(Esc.SetClipboard(text));
