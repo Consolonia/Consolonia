@@ -60,6 +60,10 @@ namespace Consolonia
         ///         On the Mac, we use MacClipboard class which uses the MacOS X pbcopy and pbpaste command line tools and
         ///         the Mac clipboard APIs vai P/Invoke.
         ///     </para>
+        ///     <para>
+        ///         Over SSH on the Mac or on Linux without X11 forwarding, and when no OS clipboard is reachable, we use
+        ///         Osc52Clipboard, which asks the terminal to copy the text to the clipboard of the machine it runs on.
+        ///     </para>
         /// </remarks>
         public static AppBuilder UseAutoDetectClipboard(this AppBuilder builder)
         {
@@ -71,21 +75,25 @@ namespace Consolonia
             }
             else if (OperatingSystem.IsMacOS())
             {
-                clipboardImpl = new MacClipboard();
+                // Over SSH, pbcopy and pbpaste reach the clipboard of the remote Mac, not the user's.
+                clipboardImpl = IsSshSession(Environment.GetEnvironmentVariable)
+                    ? CreateTerminalClipboard(Environment.GetEnvironmentVariable)
+                    : new MacClipboard();
             }
             else if (OperatingSystem.IsLinux())
             {
                 if (IsWslPlatform())
                     clipboardImpl = new WslClipboard();
-                else
+                else if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("DISPLAY")))
                     try
                     {
-                        if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("DISPLAY")))
-                            clipboardImpl = new X11Clipboard();
+                        clipboardImpl = new X11Clipboard();
                     }
                     catch (X11ClipboardException)
                     {
                     }
+                else if (IsSshSession(Environment.GetEnvironmentVariable))
+                    clipboardImpl = CreateTerminalClipboard(Environment.GetEnvironmentVariable);
 
                 if (clipboardImpl == null)
                     try
@@ -95,12 +103,12 @@ namespace Consolonia
                     }
                     catch (NotSupportedException)
                     {
-                        clipboardImpl = new ConsoleClipboard();
+                        clipboardImpl = CreateTerminalClipboard(Environment.GetEnvironmentVariable);
                     }
             }
             else
             {
-                clipboardImpl = new ConsoleClipboard();
+                clipboardImpl = CreateTerminalClipboard(Environment.GetEnvironmentVariable);
             }
 
             return builder.UseClipboard(clipboardImpl);
@@ -122,6 +130,20 @@ namespace Consolonia
         public static bool IsWslPlatform()
         {
             return !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("WSL_DISTRO_NAME"));
+        }
+
+        internal static bool IsSshSession(Func<string, string> getEnvironmentVariable)
+        {
+            return !string.IsNullOrEmpty(getEnvironmentVariable("SSH_TTY")) ||
+                   !string.IsNullOrEmpty(getEnvironmentVariable("SSH_CONNECTION"));
+        }
+
+        internal static ConsoleClipboard CreateTerminalClipboard(Func<string, string> getEnvironmentVariable)
+        {
+            // The Linux virtual console has no clipboard to copy to, and older kernels print OSC 52 as text.
+            return getEnvironmentVariable("TERM") == "linux"
+                ? new ConsoleClipboard()
+                : new Osc52Clipboard();
         }
 
         public static AppBuilder UseAutoDetectConsoleColorMode(this AppBuilder builder)
