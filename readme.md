@@ -88,7 +88,7 @@ dotnet tool uninstall -g Consolonia.Gallery
 
 ## `Border` rendering limitations
 
-Use a uniform `BorderThickness="1"` for a visible border one cell thick.
+Use a uniform `BorderThickness="1"` and set a `BorderBrush` for a visible border one cell thick. A `Border` without a `BorderBrush` draws no border cells.
 
 - Non-uniform thickness is unsupported. With `BorderThickness="1,0,1,1"`, the entire border can disappear, including the left, right, and bottom sides.
 - `CornerRadius` does not round the corners. The default single-line border uses `┌┐└┘` even with `CornerRadius="1"`.
