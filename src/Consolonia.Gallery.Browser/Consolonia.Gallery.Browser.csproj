@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+        <!-- The gallery is an executable of its own (not self-contained); only its App is used here. -->
+        <ValidateExecutableReferencesMatchSelfContained>false</ValidateExecutableReferencesMatchSelfContained>
+        <!-- The gallery runs in the invariant culture anyway; this leaves the ICU data out of the download. -->
+        <InvariantGlobalization>true</InvariantGlobalization>
+        <!-- Trim only assemblies that declare themselves trimmable: the gallery binds by reflection. -->
+        <TrimMode>partial</TrimMode>
+        <!-- The gallery's reflection bindings warn, but partial trimming keeps the gallery whole. -->
+        <SuppressTrimAnalysisWarnings>true</SuppressTrimAnalysisWarnings>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\Consolonia.Browser\Consolonia.Browser.csproj" />
+        <ProjectReference Include="..\Consolonia.Gallery\Consolonia.Gallery.csproj" />
+    </ItemGroup>
+</Project>

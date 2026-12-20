@@ -8,6 +8,7 @@ using Avalonia.Metadata;
 [assembly: InternalsVisibleTo("Consolonia.Designer")]
 [assembly: InternalsVisibleTo("Consolonia.NUnit")]
 [assembly: InternalsVisibleTo("Consolonia.PlatformSupport")]
+[assembly: InternalsVisibleTo("Consolonia.Browser")]
 
 [assembly: CLSCompliant(false)] //todo: should we make it compliant?
 [assembly: XmlnsDefinition("https://github.com/consolonia", "Consolonia")]

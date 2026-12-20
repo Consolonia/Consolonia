@@ -86,6 +86,12 @@ namespace Consolonia.Core.Infrastructure
         /// </summary>
         private bool _synchronizedUpdateOpen;
 
+        /// <summary>
+        ///     Where all output goes. A subclass that does not write to stdout returns its own writer, and then must
+        ///     not call <see cref="PrepareConsole" />, which sets up the process console.
+        /// </summary>
+        protected virtual TextWriter Out => Console.Out;
+
         internal Func<(int CellWidth, int CellHeight)> GetConsoleCellSizeHandler { get; set; }
 
         internal Func<string, char, int, string> RequestAnsiResponseHandler { get; set; }
@@ -94,9 +100,9 @@ namespace Consolonia.Core.Infrastructure
 
         public PixelBufferSize Size { get; set; }
 
-        public int CellPixelWidth { get; private set; }
+        public int CellPixelWidth { get; protected set; }
 
-        public int CellPixelHeight { get; private set; }
+        public int CellPixelHeight { get; protected set; }
 
         [MethodImpl(MethodImplOptions.Synchronized)]
         public void SetTitle(string title)
@@ -139,7 +145,7 @@ namespace Consolonia.Core.Infrastructure
         public void Flush()
         {
             WaitPauseTaskIfNecessary();
-            Console.Out.Flush();
+            Out.Flush();
 
             if (Logger.TryGet(LogEventLevel.Verbose, OutputLogArea) is { } flushLogger)
                 flushLogger.Log3("Flushed {Chars} chars and {Images} image payloads of {ImageChars} chars",
@@ -170,7 +176,7 @@ namespace Consolonia.Core.Infrastructure
             {
                 int length = Math.Min(chunk.Length, ascii.Length);
                 Encoding.ASCII.GetChars(ascii[..length], chunk);
-                Console.Out.Write(chunk[..length]);
+                Out.Write(chunk[..length]);
                 ascii = ascii[length..];
             }
         }
@@ -186,7 +192,7 @@ namespace Consolonia.Core.Infrastructure
             if (!_synchronizedUpdateOpen && Capabilities.HasFlag(ConsoleCapabilities.SupportsSynchronizedOutput))
             {
                 WaitPauseTaskIfNecessary();
-                Console.Out.Write(Esc.BeginSynchronizedUpdate);
+                Out.Write(Esc.BeginSynchronizedUpdate);
                 _synchronizedUpdateOpen = true;
             }
         }
@@ -246,7 +252,7 @@ namespace Consolonia.Core.Infrastructure
                 return;
 
             _frameChars += str.Length;
-            Console.Out.Write(str);
+            Out.Write(str);
         }
 
         [MethodImpl(MethodImplOptions.Synchronized)]
@@ -420,7 +426,7 @@ namespace Consolonia.Core.Infrastructure
                 return;
 
             WaitPauseTaskIfNecessary();
-            Console.Out.Write(Esc.EndSynchronizedUpdate);
+            Out.Write(Esc.EndSynchronizedUpdate);
             _synchronizedUpdateOpen = false;
         }
 
@@ -777,7 +783,7 @@ namespace Consolonia.Core.Infrastructure
                 return;
 
             _frameChars++;
-            Console.Out.Write(ch);
+            Out.Write(ch);
         }
     }
 }
