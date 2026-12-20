@@ -12,6 +12,15 @@
         <SuppressTrimAnalysisWarnings>true</SuppressTrimAnalysisWarnings>
     </PropertyGroup>
 
+    <!--
+        dotnet publish -p:GallerySkia=true links Skia into the runtime, so the Image page can decode pictures.
+        It needs the wasm-tools-net8 workload and adds about 1 MB (brotli) to the download.
+    -->
+    <PropertyGroup Condition="'$(GallerySkia)' == 'true'">
+        <WasmBuildNative>true</WasmBuildNative>
+        <DefineConstants>$(DefineConstants);GALLERY_SKIA</DefineConstants>
+    </PropertyGroup>
+
     <ItemGroup>
         <ProjectReference Include="..\Consolonia.Browser\Consolonia.Browser.csproj" />
         <ProjectReference Include="..\Consolonia.Gallery\Consolonia.Gallery.csproj" />

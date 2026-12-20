@@ -246,6 +246,9 @@ namespace Consolonia.Core.Helpers.InputProcessing
         /// <summary>
         ///     Decodes an SGR mouse report whose position is already converted to a cell.
         /// </summary>
+        /// <param name="buttonCode">The report's button code, with its modifier, motion and wheel bits.</param>
+        /// <param name="isRelease">True for a release report (final 'm').</param>
+        /// <param name="point">The cell the report is for.</param>
         /// <param name="moveModifiers">
         ///     The buttons held since the last press, added to plain moves. Updated on press and release.
         /// </param>

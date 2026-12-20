@@ -26,12 +26,13 @@ namespace Consolonia.Browser
         ///     Stands in for <see cref="AnsiConsoleOutput.PrepareConsole" />, which probes the process console.
         ///     xterm.js is known, so nothing needs probing.
         /// </summary>
-        public void Initialize(PixelBufferSize size, ConsoleCapabilities capabilities)
+        public void Initialize(PixelBufferSize size, ConsoleCapabilities capabilities, int cellPixelWidth,
+            int cellPixelHeight)
         {
             Size = size;
             Capabilities = capabilities;
-            CellPixelWidth = DefaultCellPixelSize.Width;
-            CellPixelHeight = DefaultCellPixelSize.Height;
+            CellPixelWidth = cellPixelWidth;
+            CellPixelHeight = cellPixelHeight;
 
             WriteText(Esc.EnableAlternateBuffer);
             ClearScreen();

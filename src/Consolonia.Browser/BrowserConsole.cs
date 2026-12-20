@@ -75,9 +75,14 @@ namespace Consolonia.Browser
             BrowserInterop.FitTerminal();
             var size = new PixelBufferSize((ushort)BrowserInterop.GetCols(), (ushort)BrowserInterop.GetRows());
 
-            _output.Initialize(size, XtermCapabilities);
+            ConsoleCapabilities capabilities = XtermCapabilities;
+            if (BrowserInterop.SupportsSixel())
+                capabilities |= ConsoleCapabilities.SupportsSixel;
+
+            (int cellWidth, int cellHeight) = GetConsoleCellSize();
+            _output.Initialize(size, capabilities, cellWidth, cellHeight);
             Size = size;
-            Capabilities = XtermCapabilities;
+            Capabilities = capabilities;
 
             WriteText(EnableInputModes);
             Flush();
@@ -105,9 +110,14 @@ namespace Consolonia.Browser
             BrowserInterop.SetPointerShape(shape);
         }
 
+        // Rounded down, so a sixel image sized in whole pixels per cell never spills into the next cell.
         protected override (int CellWidth, int CellHeight) GetConsoleCellSize()
         {
-            return (DefaultCellPixelSize.Width, DefaultCellPixelSize.Height);
+            int width = (int)BrowserInterop.GetCellWidth();
+            int height = (int)BrowserInterop.GetCellHeight();
+            return width > 0 && height > 0
+                ? (width, height)
+                : (DefaultCellPixelSize.Width, DefaultCellPixelSize.Height);
         }
 
         // There is no synchronous way to read a reply from xterm.js, and nothing needs one.
@@ -203,7 +213,8 @@ namespace Consolonia.Browser
                 '\b' => (Key.Back, '\b', RawInputModifiers.Control),
                 '\u001b' => (Key.Escape, c, RawInputModifiers.None),
                 '\0' => (Key.Space, c, RawInputModifiers.Control),
-                >= '\u0001' and <= '\u001a' => (Key.A + (c - 1), c, RawInputModifiers.Control),
+                // Ctrl+A to Ctrl+Z; 0 is handled above
+                <= '\u001a' => (Key.A + (c - 1), c, RawInputModifiers.Control),
                 '\u001c' => (Key.Oem5, c, RawInputModifiers.Control),
                 '\u001d' => (Key.Oem6, c, RawInputModifiers.Control),
                 '\u001e' => (Key.D6, c, RawInputModifiers.Control | RawInputModifiers.Shift),

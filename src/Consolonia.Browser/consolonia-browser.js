@@ -1,6 +1,7 @@
 // Glue between Consolonia.Browser and xterm.js. Loaded by BrowserInterop from an embedded resource.
 // The page creates the terminal and registers it before starting .NET:
-//   globalThis.consolonia = { terminal, fitAddon };
+//   globalThis.consolonia = { terminal, fitAddon, imageAddon };
+// imageAddon is optional: with @xterm/addon-image loaded, images are sent as sixel.
 
 let term = null;
 let fit = null;
@@ -29,6 +30,21 @@ export function getCols() {
 
 export function getRows() {
     return term.rows;
+}
+
+export function supportsSixel() {
+    return !!host().imageAddon;
+}
+
+// The cell size in CSS pixels, which is what a sixel image's pixels are drawn at. 0 when not laid out yet.
+export function getCellWidth() {
+    const screen = term.element?.querySelector(".xterm-screen");
+    return screen && term.cols ? screen.clientWidth / term.cols : 0;
+}
+
+export function getCellHeight() {
+    const screen = term.element?.querySelector(".xterm-screen");
+    return screen && term.rows ? screen.clientHeight / term.rows : 0;
 }
 
 export function attach(onData, onResize) {

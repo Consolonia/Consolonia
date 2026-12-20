@@ -37,6 +37,15 @@ namespace Consolonia.Browser
         [JSImport("getRows", ModuleName)]
         public static partial int GetRows();
 
+        [JSImport("supportsSixel", ModuleName)]
+        public static partial bool SupportsSixel();
+
+        [JSImport("getCellWidth", ModuleName)]
+        public static partial double GetCellWidth();
+
+        [JSImport("getCellHeight", ModuleName)]
+        public static partial double GetCellHeight();
+
         [JSImport("attach", ModuleName)]
         public static partial void Attach(
             [JSMarshalAs<JSType.Function<JSType.String>>] Action<string> onData,

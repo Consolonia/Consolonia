@@ -14,7 +14,8 @@
         <Menu DockPanel.Dock="Top"
               x:Name="Menu"
               IsTabStop="False">
-            <MenuItem Header="_File"
+            <MenuItem x:Name="FileMenu"
+                      Header="_File"
                       Focusable="False">
                 <MenuItem Header="E_xit"
                           Click="Exit_Click" />

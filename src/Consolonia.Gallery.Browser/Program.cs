@@ -16,19 +16,24 @@ namespace Consolonia.Gallery.Browser
         private const string GalleryAssemblyName = "Consolonia.Gallery";
 
         /// <summary>
-        ///     The gallery's own Program.cs, minus what needs native code or sockets (Skia, developer tools),
-        ///     with the browser console in place of the auto-detected one.
+        ///     The gallery's own Program.cs, minus the developer tools (they need sockets), with the browser
+        ///     console in place of the auto-detected one. Skia is used only in a GallerySkia build.
         /// </summary>
-        private static Task Main(string[] args)
+        private static async Task Main(string[] args)
         {
-            return AppBuilder.Configure(CreateGalleryApp)
+            await AppBuilder.Configure(CreateGalleryApp)
                 .LogToException()
+#if GALLERY_SKIA
+                // before UseConsolonia, which wraps the rendering subsystem registered so far
+                .UseSkia()
+#endif
                 .UseConsoloniaStorage()
                 .UseConsolonia()
                 .UseConsoloniaImaging()
                 .WithConsoleFonts()
                 .ThrowOnErrors()
-                .StartBrowserConsoleAsync(args);
+                .StartBrowserConsoleAsync(args)
+                .ConfigureAwait(false);
         }
 
         // The gallery's App is internal, so it is created by name rather than referenced.
