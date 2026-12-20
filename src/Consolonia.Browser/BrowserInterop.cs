@@ -48,8 +48,10 @@ namespace Consolonia.Browser
 
         [JSImport("attach", ModuleName)]
         public static partial void Attach(
-            [JSMarshalAs<JSType.Function<JSType.String>>] Action<string> onData,
-            [JSMarshalAs<JSType.Function<JSType.Number, JSType.Number>>] Action<int, int> onResize);
+            [JSMarshalAs<JSType.Function<JSType.String>>]
+            Action<string> onData,
+            [JSMarshalAs<JSType.Function<JSType.Number, JSType.Number>>]
+            Action<int, int> onResize);
 
         [JSImport("write", ModuleName)]
         public static partial void Write(string text);

@@ -7,8 +7,6 @@ using Avalonia.Input;
 using Avalonia.Input.Raw;
 using Consolonia.Controls;
 using Consolonia.Core.Helpers.InputProcessing;
-using Consolonia.Core.Infrastructure;
-using Consolonia.Core.InternalHelpers;
 using Consolonia.Core.Text;
 using Unix.Terminal;
 

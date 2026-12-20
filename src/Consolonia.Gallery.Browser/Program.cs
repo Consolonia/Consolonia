@@ -41,7 +41,7 @@ namespace Consolonia.Gallery.Browser
             GalleryAssemblyName)]
         private static Application CreateGalleryApp()
         {
-            Type appType = Type.GetType($"{GalleryAppTypeName}, {GalleryAssemblyName}", true)!;
+            var appType = Type.GetType($"{GalleryAppTypeName}, {GalleryAssemblyName}", true)!;
             return (Application)Activator.CreateInstance(appType, true)!;
         }
     }
