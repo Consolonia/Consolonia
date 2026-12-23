@@ -35,9 +35,6 @@ namespace Consolonia.Gallery.View
         {
             InitializeComponent();
 
-            // A browser tab has nothing to exit to; Exit is File's only item.
-            FileMenu.IsVisible = !OperatingSystem.IsBrowser();
-
             DataContext = new ControlsListViewModel();
 
             ViewModel.SelectedTheme = Application.Current.Styles[0].GetType().ToString().Split('.').Last()
