@@ -10,7 +10,7 @@ namespace Consolonia.Core.Helpers.InputProcessing
     ///     Turns what <see cref="CsiKeyboardMatcher{T}" /> and <see cref="SgrMouseMatcher{T}" /> match into
     ///     Avalonia key and pointer input. Shared by every console that reads raw VT input.
     /// </summary>
-    internal static class VtInputDecoding
+    public static class VtInputDecoding
     {
         private static readonly FlagTranslator<KittyKeyCode, Key>
             KittyKeyFlagTranslator = new([
