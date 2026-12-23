@@ -6,6 +6,8 @@
 
 The wait is over. After months of passionate building, testing, and refining, **Consolonia** is stepping into the light — now available in **beta** for all who dare to reimagine what’s possible in the console world.
 
+**[Try the Consolonia Gallery in your browser](https://consolonia.github.io/Consolonia/)** to explore the controls without installing .NET or the project template.
+
 ## 💡 Quick Start
 
 The template works with the .NET 10 SDK and generates a project targeting `net8.0` by default. To run it as generated, make sure the .NET 8 runtime is installed. If you only have .NET 10 installed, you can instead change `<TargetFramework>` in the generated `.csproj` to `net10.0` before running the app.
