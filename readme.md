@@ -4,7 +4,7 @@
 
 # 🚀 Modern UI Power, Now in Your Console
 
-The wait is over. After months of passionate building, testing, and refining, **Consolonia** is stepping into the light — now available in **beta** for all who dare to reimagine what’s possible in the console world.
+The wait is over. After months of passionate building, testing, and refining, **Consolonia** is stepping into the light — **now available** for all who dare to reimagine what’s possible in the console world.
 
 **[Try the Consolonia Gallery in your browser](https://consolonia.github.io/Consolonia/)** to explore the controls without installing .NET or the project template.
 
@@ -65,7 +65,7 @@ Under the hood, Consolonia combines **Avalonia’s mature architecture** with a 
 - **Tooling parity**: leverage design patterns and workflows you already know  
 - **Cross-platform reach**: Windows, macOS, Linux, same behavior everywhere  
 
-## 🌱 Join the Beta, Grow the Future
+## 🌱 Join us, Grow the Future
 
 We’re looking for developers who believe the terminal can be as elegant as any GUI — and who want to build TUIs without giving up the structure, maintainability, and aesthetic control of a modern UI framework.
 
