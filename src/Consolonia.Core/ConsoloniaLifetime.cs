@@ -58,15 +58,8 @@ namespace Consolonia
         }
 
         /// <summary>
-        ///     Prepares the lifetime without running it: raises <see cref="Startup" />, listens for the platform's
-        ///     shutdown request, and shuts down when the main window closes. <see cref="Start(string[])" /> does this and
-        ///     then blocks in the dispatcher loop until the app exits.
+        ///     Sets up the lifetime without running the dispatcher loop, for hosts that can't block (such as the browser).
         /// </summary>
-        /// <remarks>
-        ///     For hosts that can't block and drive the dispatcher themselves, such as a browser, where the page's event
-        ///     loop runs the app. Call it once, then show <see cref="MainWindow" />.
-        /// </remarks>
-        /// <param name="args">The command-line arguments passed to <see cref="Startup" />.</param>
         public void Setup(string[] args)
         {
             Startup?.Invoke(this, new ControlledApplicationLifetimeStartupEventArgs(args));
