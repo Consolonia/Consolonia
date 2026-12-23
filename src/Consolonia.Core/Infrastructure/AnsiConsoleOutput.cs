@@ -87,8 +87,8 @@ namespace Consolonia.Core.Infrastructure
         private bool _synchronizedUpdateOpen;
 
         /// <summary>
-        ///     Where all output goes. A subclass that does not write to stdout returns its own writer, and then must
-        ///     not call <see cref="PrepareConsole" />, which sets up the process console.
+        ///     The writer for all output. Override it to write somewhere other than stdout, and then don't call
+        ///     <see cref="PrepareConsole" />, which sets up the process console.
         /// </summary>
         protected virtual TextWriter Out => Console.Out;
 
