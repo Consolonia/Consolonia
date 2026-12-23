@@ -58,7 +58,7 @@ namespace Consolonia
         }
 
         /// <summary>
-        ///     Sets up the lifetime without running the dispatcher loop, for hosts that can't block (such as the browser).
+        ///     Sets up the lifetime without blocking.
         /// </summary>
         public void Setup(string[] args)
         {
