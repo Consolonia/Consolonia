@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Threading.Tasks;
 using Avalonia.Input;
 using Consolonia.Controls;
@@ -79,6 +80,34 @@ namespace Consolonia.Core.Tests
                 PlatformSupportExtensions.CreateTerminalClipboard(n => n == "TERM" ? term : null);
 
             Assert.That(clipboard.GetType(), Is.EqualTo(expected));
+        }
+
+        [NonParallelizable] // PATH is process-wide
+        [Platform("Linux")]
+        [TestCase("xterm-256color", typeof(Osc52Clipboard))]
+        [TestCase("linux", typeof(ConsoleClipboard))]
+        public void LinuxClipboardSkipsXClipWithoutADisplay(string term, Type expected)
+        {
+            string path = Environment.GetEnvironmentVariable("PATH");
+            string directory = Directory.CreateTempSubdirectory().FullName;
+            string xclip = Path.Combine(directory, "xclip");
+
+            try
+            {
+                File.WriteAllText(xclip, "#!/bin/sh\nexit 1\n");
+                File.SetUnixFileMode(xclip, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+                Environment.SetEnvironmentVariable("PATH", $"{directory}:{path}");
+
+                ConsoleClipboard clipboard =
+                    PlatformSupportExtensions.CreateLinuxClipboard(n => n == "TERM" ? term : null);
+
+                Assert.That(clipboard.GetType(), Is.EqualTo(expected));
+            }
+            finally
+            {
+                Environment.SetEnvironmentVariable("PATH", path);
+                Directory.Delete(directory, true);
+            }
         }
 
         [Test]

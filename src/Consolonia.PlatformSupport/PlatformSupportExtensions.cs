@@ -49,8 +49,8 @@ namespace Consolonia
         /// <remarks>
         ///     <para>On Windows, we use the Avalonia Windows Clipboard .</para>
         ///     <para>
-        ///         On Linux, when not running under Windows Subsystem for Linux (WSL), we use X11Clipboard to call X11 PInvoke
-        ///         calls.
+        ///         On Linux with an X display, when not running under Windows Subsystem for Linux (WSL), we use X11Clipboard
+        ///         to call X11 PInvoke calls, or the xclip command line tool when the X11 library can not be loaded.
         ///     </para>
         ///     <para>
         ///         On Linux, when running under Windows Subsystem for Linux (WSL), we use WslClipboard class launches
@@ -61,7 +61,7 @@ namespace Consolonia
         ///         the Mac clipboard APIs vai P/Invoke.
         ///     </para>
         ///     <para>
-        ///         Over SSH on the Mac or on Linux without X11 forwarding, and when no OS clipboard is reachable, we use
+        ///         Over SSH on the Mac, on Linux without an X display, and when no OS clipboard is reachable, we use
         ///         Osc52Clipboard, which asks the terminal to copy the text to the clipboard of the machine it runs on.
         ///     </para>
         /// </remarks>
@@ -82,29 +82,9 @@ namespace Consolonia
             }
             else if (OperatingSystem.IsLinux())
             {
-                if (IsWslPlatform())
-                    clipboardImpl = new WslClipboard();
-                else if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("DISPLAY")))
-                    try
-                    {
-                        clipboardImpl = new X11Clipboard();
-                    }
-                    catch (X11ClipboardException)
-                    {
-                    }
-                else if (IsSshSession(Environment.GetEnvironmentVariable))
-                    clipboardImpl = CreateTerminalClipboard(Environment.GetEnvironmentVariable);
-
-                if (clipboardImpl == null)
-                    try
-                    {
-                        // alternatively use xclip CLI tool
-                        clipboardImpl = new XClipClipboard();
-                    }
-                    catch (NotSupportedException)
-                    {
-                        clipboardImpl = CreateTerminalClipboard(Environment.GetEnvironmentVariable);
-                    }
+                clipboardImpl = IsWslPlatform()
+                    ? new WslClipboard()
+                    : CreateLinuxClipboard(Environment.GetEnvironmentVariable);
             }
             else
             {
@@ -136,6 +116,31 @@ namespace Consolonia
         {
             return !string.IsNullOrEmpty(getEnvironmentVariable("SSH_TTY")) ||
                    !string.IsNullOrEmpty(getEnvironmentVariable("SSH_CONNECTION"));
+        }
+
+        internal static ConsoleClipboard CreateLinuxClipboard(Func<string, string> getEnvironmentVariable)
+        {
+            // xclip needs an X display as well: without one it can be installed, but every copy fails.
+            if (string.IsNullOrEmpty(getEnvironmentVariable("DISPLAY")))
+                return CreateTerminalClipboard(getEnvironmentVariable);
+
+            try
+            {
+                return new X11Clipboard();
+            }
+            catch (X11ClipboardException)
+            {
+            }
+
+            try
+            {
+                // alternatively use xclip CLI tool
+                return new XClipClipboard();
+            }
+            catch (NotSupportedException)
+            {
+                return CreateTerminalClipboard(getEnvironmentVariable);
+            }
         }
 
         internal static ConsoleClipboard CreateTerminalClipboard(Func<string, string> getEnvironmentVariable)
