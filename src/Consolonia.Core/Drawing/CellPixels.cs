@@ -49,6 +49,30 @@ namespace Consolonia.Core.Drawing
             }
         }
 
+        /// <summary>
+        ///     Draws a translucent image over a cell. An image cell would replace the cell and lose what is below.
+        /// </summary>
+        public static Pixel DrawOver(in Pixel below, PixelImage image)
+        {
+            if (image.Coverage == 0)
+                return below;
+
+            var cell = new PixelSize(image.Width, image.Height);
+            Span<byte> pixels = new byte[image.Bgra.Length];
+            Read(below, pixels, cell.Width, 0, 0, cell);
+            for (int i = 0; i < pixels.Length; i += 4)
+            {
+                ReadOnlySpan<byte> above = image.Bgra.Slice(i, 4);
+                for (int channel = 0; channel < 4; channel++)
+                    pixels[i + channel] = (byte)Math.Min(255,
+                        above[channel] + pixels[i + channel] * (255 - above[3]) / 255);
+            }
+
+            bool keepsText = below.Foreground.Symbol.IsEmpty || (HasText(below) && image.Coverage < 0.5);
+            return new Pixel(keepsText ? below.Foreground : PixelImageBitmapConverter.PictureCellForeground,
+                new PixelBackground(Colors.Transparent, ToImage(pixels, cell.Width, 0, 0, cell)), below.CaretStyle);
+        }
+
         public static double GetChangedShare(ReadOnlySpan<byte> before, ReadOnlySpan<byte> after, int stride,
             int cellX, int cellY, PixelSize cell)
         {

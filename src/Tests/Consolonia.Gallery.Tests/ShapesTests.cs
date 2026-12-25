@@ -12,6 +12,7 @@ using Consolonia.Core.Drawing.PixelBufferImplementation;
 using Consolonia.Gallery.Tests.Base;
 using Consolonia.NUnit;
 using NUnit.Framework;
+using SkiaSharp;
 
 namespace Consolonia.Gallery.Tests
 {
@@ -31,7 +32,15 @@ namespace Consolonia.Gallery.Tests
         {
             await UITest.AssertHasText("UseBitmap=FALSE", "Ellipse", "CombinedGeometry");
             Assert.That(LineCharacter(), Is.EqualTo("─"));
-            TakeScreenshot($"Shapes-{_pixelImages}-auto").Dispose();
+            using (SKBitmap screen = TakeScreenshot($"Shapes-{_pixelImages}-auto"))
+            {
+                PixelPoint image = FindFirst(Colors.LightBlue) + new PixelVector(2, 27);
+                // Block characters blend the corner with the edge of the picture.
+                if (_pixelImages)
+                    Assert.That(screen.GetPixel(image.X * 8 + 1, image.Y * 16 + 1), Is.EqualTo(new SKColor(173, 216, 230)),
+                        "the transparent corner of the image");
+            }
+
             int pictureCells = CountPictureCells();
 
             await UITest.KeyInput(Key.Space);

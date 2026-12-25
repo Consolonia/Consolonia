@@ -27,6 +27,13 @@ namespace Consolonia.Core.Drawing.PixelBufferImplementation
     /// </remarks>
     public sealed class PixelImage
     {
+        private enum Opacity : byte
+        {
+            Unknown,
+            Opaque,
+            Translucent
+        }
+
         private readonly int _offset;
         private readonly byte[] _pixels;
 
@@ -35,6 +42,9 @@ namespace Consolonia.Core.Drawing.PixelBufferImplementation
         ///     so it is never 0.
         /// </summary>
         private uint _dominantColor;
+
+        private double _coverage;
+        private volatile Opacity _opacity;
 
         /// <param name="bgra">Exactly <paramref name="width" /> x <paramref name="height" /> pixels, 4 bytes each, row by row.</param>
         /// <param name="width">Width of the cell in pixels.</param>
@@ -87,6 +97,44 @@ namespace Consolonia.Core.Drawing.PixelBufferImplementation
         ///     identify the image.
         /// </summary>
         public UInt128 Digest { get; }
+
+        /// <summary>The share of the pixels that are not fully transparent. Computed on first use.</summary>
+        internal double Coverage
+        {
+            get
+            {
+                if (_opacity == Opacity.Unknown)
+                    FindOpacity();
+                return _coverage;
+            }
+        }
+
+        /// <summary>No pixel lets anything below show through. Computed on first use.</summary>
+        internal bool IsOpaque
+        {
+            get
+            {
+                if (_opacity == Opacity.Unknown)
+                    FindOpacity();
+                return _opacity == Opacity.Opaque;
+            }
+        }
+
+        private void FindOpacity()
+        {
+            ReadOnlySpan<byte> bgra = Bgra;
+            int covered = 0;
+            bool opaque = true;
+            for (int i = 3; i < bgra.Length; i += 4)
+            {
+                if (bgra[i] != 0)
+                    covered++;
+                opaque &= bgra[i] == 255;
+            }
+
+            _coverage = (double)covered / (Width * Height);
+            _opacity = opaque ? Opacity.Opaque : Opacity.Translucent;
+        }
 
         /// <summary>
         ///     The most common color in the cell, as an opaque color. It is computed on first use. It is used

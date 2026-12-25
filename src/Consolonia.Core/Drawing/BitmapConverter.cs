@@ -211,8 +211,18 @@ namespace Consolonia.Core.Drawing
             PixelBuffer pixelBuffer = context.PixelBuffer;
             for (int y = 0; y < intersectedRect.Height; y++)
             for (int x = 0; x < intersectedRect.Width; x++)
-                pixelBuffer.Blend(intersectedRect.X + x, intersectedRect.Y + y,
-                    in convertedBitmap.CellAt(convertedOrigin.X + x, convertedOrigin.Y + y));
+            {
+                ref readonly Pixel cell = ref convertedBitmap.CellAt(convertedOrigin.X + x, convertedOrigin.Y + y);
+                if (cell.Background.Image is { IsOpaque: false } image)
+                {
+                    var position = new PixelPoint(intersectedRect.X + x, intersectedRect.Y + y);
+                    pixelBuffer[position] = CellPixels.DrawOver(pixelBuffer[position], image);
+                }
+                else
+                {
+                    pixelBuffer.Blend(intersectedRect.X + x, intersectedRect.Y + y, in cell);
+                }
+            }
 
             context.ConsoleWindowImpl.DirtyRegions.AddRect(intersectedRect);
         }
