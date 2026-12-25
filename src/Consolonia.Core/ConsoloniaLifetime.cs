@@ -79,7 +79,8 @@ namespace Consolonia
         /// </summary>
         internal void ListenForShutdownRequest()
         {
-            if (_lifetimeEvents != null)
+            // Without _cts the app is already shut down.
+            if (_lifetimeEvents != null || _cts == null)
                 return;
 
             _lifetimeEvents = AvaloniaLocator.Current.GetService<IPlatformLifetimeEventsImpl>();
