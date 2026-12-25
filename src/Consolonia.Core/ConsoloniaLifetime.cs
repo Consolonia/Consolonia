@@ -25,6 +25,7 @@ namespace Consolonia
         private bool _disposedValue;
         private int _exitCode;
         private bool _isShuttingDown;
+        private bool _isStarted;
         private IPlatformLifetimeEventsImpl _lifetimeEvents;
         private Window _mainWindow;
 
@@ -87,6 +88,16 @@ namespace Consolonia
                 _lifetimeEvents.ShutdownRequested += OnShutdownRequested;
         }
 
+        private void StopListeningForShutdown()
+        {
+            if (_lifetimeEvents != null)
+                _lifetimeEvents.ShutdownRequested -= OnShutdownRequested;
+            _lifetimeEvents = null;
+
+            if (_mainWindow != null)
+                _mainWindow.Closed -= OnMainWindowClosed;
+        }
+
         private void OnMainWindowClosed(object sender, EventArgs e)
         {
             TryShutdown();
@@ -109,9 +120,22 @@ namespace Consolonia
 
         internal int StartCore(string[] args)
         {
-            // Already done by ApplicationStartup.CreateLifetime, but not for a lifetime created in another way.
-            ListenForShutdownRequest();
-            Startup?.Invoke(this, new ControlledApplicationLifetimeStartupEventArgs(args));
+            _isStarted = true;
+
+            if (_cts != null)
+            {
+                // Already done by ApplicationStartup.CreateLifetime, but not for a lifetime created in another way.
+                ListenForShutdownRequest();
+                Startup?.Invoke(this, new ControlledApplicationLifetimeStartupEventArgs(args));
+            }
+
+            // Shut down before the loop could start, by the platform or by a Startup handler.
+            if (_cts == null)
+            {
+                Dispose();
+                Environment.ExitCode = _exitCode;
+                return _exitCode;
+            }
 
             MainWindow.Show();
 
@@ -146,6 +170,9 @@ namespace Consolonia
                     throw new InvalidOperationException("Application is already shutting down.");
             }
 
+            // Disposing the main window closes it, which must not shut down again.
+            StopListeningForShutdown();
+
             _exitCode = exitCode;
             _isShuttingDown = true;
 
@@ -162,6 +189,10 @@ namespace Consolonia
                 _cts?.Cancel();
                 _cts = null;
                 Dispatcher.UIThread.InvokeShutdown();
+
+                // Otherwise Start disposes when its loop ends.
+                if (!_isStarted)
+                    Dispose();
             }
 
             return true;
@@ -225,9 +256,7 @@ namespace Consolonia
                     _cts?.Dispose();
                     _cts = null;
 
-                    if (_lifetimeEvents != null)
-                        _lifetimeEvents.ShutdownRequested -= OnShutdownRequested;
-                    _lifetimeEvents = null;
+                    StopListeningForShutdown();
 
                     if (MainWindow != null && MainWindow.PlatformImpl != null)
                     {
