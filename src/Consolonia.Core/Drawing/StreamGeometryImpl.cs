@@ -13,11 +13,8 @@ namespace Consolonia.Core.Drawing
     internal class StreamGeometryImpl : IStreamGeometryImpl
     {
         private readonly List<Rectangle> _fills = [];
+
         private readonly List<Line> _strokes = [];
-
-        public IReadOnlyList<Line> Strokes => _strokes;
-
-        public IReadOnlyList<Rectangle> Fills => _fills;
         // private SKPath _path;
 
         private Rect _bounds;
@@ -26,6 +23,10 @@ namespace Consolonia.Core.Drawing
         {
             Pixels = pixels;
         }
+
+        public IReadOnlyList<Line> Strokes => _strokes;
+
+        public IReadOnlyList<Rectangle> Fills => _fills;
 
         /// <summary>The same path in the fallback renderer, for drawing in a <see cref="PixelLayer" />.</summary>
         public IGeometryImpl Pixels { get; }
@@ -40,7 +41,7 @@ namespace Consolonia.Core.Drawing
         /// <summary>A border could be made of the path: four straight sides, maybe with rounded corners.</summary>
         public bool IsBox => !HasCurves && !HasDiagonals && _strokes.Count == 4;
 
-        private bool UsesPixelBounds => Pixels != null && (HasCurves || HasDiagonals || (HasArcs && !IsBox));
+        private bool UsesPixelBounds => Pixels != null && (HasCurves || HasDiagonals || HasArcs && !IsBox);
 
         public Rect Bounds
         {

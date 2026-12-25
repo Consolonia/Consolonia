@@ -51,7 +51,7 @@ namespace Consolonia.Core.Tests
         private static Color ColorAt(PixelLayer layer, double x, double y)
         {
             using ILockedFramebuffer frame = layer.Lock();
-            var pixel = new byte[4];
+            byte[] pixel = new byte[4];
             Marshal.Copy(frame.Address + (int)(y * 16) * frame.RowBytes + (int)(x * 8) * 4, pixel, 0, 4);
             return frame.Format == PixelFormat.Bgra8888
                 ? Color.FromRgb(pixel[2], pixel[1], pixel[0])

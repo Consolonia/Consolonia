@@ -12,8 +12,8 @@ namespace Consolonia.Core.Drawing
     /// </summary>
     internal sealed class PixelLayer : IDrawingContextLayerImpl, IReadableBitmapImpl
     {
-        private readonly IPlatformRenderInterface _renderInterface;
         private readonly Vector _cellPixels;
+        private readonly IPlatformRenderInterface _renderInterface;
 
         public PixelLayer(IPlatformRenderInterface renderInterface, PixelSize sizeInCells, PixelSize cellPixels,
             Vector scaling)
@@ -35,10 +35,6 @@ namespace Consolonia.Core.Drawing
 
         public int Version { get; private set; } = 1;
 
-        public PixelFormat? Format => Bitmap.Format;
-
-        public AlphaFormat? AlphaFormat => Bitmap.AlphaFormat;
-
         public bool CanBlit => false;
 
         public bool IsCorrupted => false;
@@ -47,11 +43,6 @@ namespace Consolonia.Core.Drawing
         {
             Version++;
             return new PixelDrawingContext(Bitmap.CreateDrawingContext(), _renderInterface, _cellPixels);
-        }
-
-        public ILockedFramebuffer Lock()
-        {
-            return Bitmap.Lock();
         }
 
         public void Blit(IDrawingContextImpl context)
@@ -67,6 +58,15 @@ namespace Consolonia.Core.Drawing
         public void Dispose()
         {
             Bitmap.Dispose();
+        }
+
+        public PixelFormat? Format => Bitmap.Format;
+
+        public AlphaFormat? AlphaFormat => Bitmap.AlphaFormat;
+
+        public ILockedFramebuffer Lock()
+        {
+            return Bitmap.Lock();
         }
     }
 }

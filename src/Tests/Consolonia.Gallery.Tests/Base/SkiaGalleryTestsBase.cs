@@ -91,7 +91,10 @@ namespace Consolonia.Gallery.Tests.Base
 
             string path = Path.Combine(TestContext.CurrentContext.WorkDirectory, $"{name}.png");
             using (FileStream file = File.Create(path))
+            {
                 bitmap.Encode(file, SKEncodedImageFormat.Png, 100);
+            }
+
             TestContext.AddTestAttachment(path);
             return bitmap;
         }

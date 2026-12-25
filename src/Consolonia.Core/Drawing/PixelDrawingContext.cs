@@ -22,8 +22,8 @@ namespace Consolonia.Core.Drawing
         IPlatformRenderInterface renderInterface,
         Vector cellPixels) : IDrawingContextImplWithEffects
     {
-        private readonly Matrix _toPixels = Matrix.CreateScale(cellPixels);
         private readonly Matrix _toCells = Matrix.CreateScale(1 / cellPixels.X, 1 / cellPixels.Y);
+        private readonly Matrix _toPixels = Matrix.CreateScale(cellPixels);
         private Matrix _transform = Matrix.Identity;
 
         public Matrix Transform
@@ -87,7 +87,7 @@ namespace Consolonia.Core.Drawing
                 PixelLayer layer => layer.Bitmap,
                 _ => source
             };
-            Matrix toBitmap = Matrix.CreateScale((double)bitmap.PixelSize.Width / source.PixelSize.Width,
+            var toBitmap = Matrix.CreateScale((double)bitmap.PixelSize.Width / source.PixelSize.Width,
                 (double)bitmap.PixelSize.Height / source.PixelSize.Height);
             inner.DrawBitmap(bitmap, opacity, sourceRect.TransformToAABB(toBitmap), ToPixels(destRect));
         }

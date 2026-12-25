@@ -13,21 +13,6 @@ namespace Consolonia.Core.Drawing
     {
         public IGeometryImpl Inner { get; } = inner;
 
-        /// <summary>
-        ///     Returns <paramref name="geometry" /> as a geometry of the fallback renderer, or null if it has none.
-        /// </summary>
-        public static IGeometryImpl ToFallback(IGeometryImpl geometry, IPlatformRenderInterface fallback)
-        {
-            return geometry switch
-            {
-                PixelGeometry pixels => pixels.Inner,
-                StreamGeometryImpl stream => stream.Pixels,
-                Line line => fallback.CreateLineGeometry(line.From, line.To),
-                Rectangle rectangle => fallback.CreateRectangleGeometry(rectangle.Rect),
-                _ => null
-            };
-        }
-
         public Rect Bounds => Inner.Bounds;
 
         public double ContourLength => Inner.ContourLength;
@@ -80,6 +65,21 @@ namespace Consolonia.Core.Drawing
 
             segmentGeometry = new PixelGeometry(segmentGeometry);
             return true;
+        }
+
+        /// <summary>
+        ///     Returns <paramref name="geometry" /> as a geometry of the fallback renderer, or null if it has none.
+        /// </summary>
+        public static IGeometryImpl ToFallback(IGeometryImpl geometry, IPlatformRenderInterface fallback)
+        {
+            return geometry switch
+            {
+                PixelGeometry pixels => pixels.Inner,
+                StreamGeometryImpl stream => stream.Pixels,
+                Line line => fallback.CreateLineGeometry(line.From, line.To),
+                Rectangle rectangle => fallback.CreateRectangleGeometry(rectangle.Rect),
+                _ => null
+            };
         }
     }
 
