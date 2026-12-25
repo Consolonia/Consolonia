@@ -1319,6 +1319,18 @@ namespace Consolonia.Core.Tests.WithLifetimeFixture
             AssertRows("╭──┬──╮", "│  │  │", "╰──┴──╯");
         }
 
+        [TestCase(true, false, 4, 1, "│")]
+        [TestCase(false, true, 4, 2, "", "────")]
+        [TestCase(false, true, 1, 1, "─")]
+        public void DrawBorderWithOneSide(bool left, bool bottom, int width, int height, params string[] rows)
+        {
+            var geometry = StreamGeometryImpl.CreateBorder(new Rect(0, 0, width, height),
+                new BorderSides(left, false, false, bottom), default);
+            _dc.DrawGeometry(Brushes.Red, null, geometry);
+
+            AssertRows(rows);
+        }
+
         private void DrawRounded(IBrush brush, IPen pen, Rect rect, CornerRadius radius)
         {
             _dc.DrawRectangle(brush, pen, new RoundedRect(rect, radius));
