@@ -11,7 +11,7 @@
             <TextBlock TextDecorations="Underline">Canvas supports horizontal/vertical lines and rectangles</TextBlock>
             <TextBlock>Lines</TextBlock>
             <Grid RowDefinitions="Auto Auto Auto Auto Auto Auto Auto Auto Auto Auto Auto "
-                  ColumnDefinitions="Auto Auto ">
+                  ColumnDefinitions="Auto Auto Auto">
                 <TextBlock Grid.Column="1"
                            Foreground="Black">
                     0123456789
@@ -88,6 +88,53 @@
                           Stroke="White"
                           StrokeThickness="1" />
                 </Canvas>
+                <TextBlock Grid.Column="2"
+                           Margin="2,0,0,0"
+                           Text="CacheMode=BitmapCache draws pixels" />
+                <Canvas CacheMode="BitmapCache"
+                        Background="LightBlue"
+                        Grid.Row="1"
+                        Grid.Column="2"
+                        Grid.RowSpan="10"
+                        Margin="2,0,0,0"
+                        HorizontalAlignment="Left"
+                        Width="64"
+                        Height="10"
+                        ClipToBounds="True">
+                    <Line StartPoint="1,1"
+                          EndPoint="11,9"
+                          Stroke="DarkBlue"
+                          StrokeThickness="0.3" />
+                    <Line StartPoint="11,1"
+                          EndPoint="1,9"
+                          Stroke="Red"
+                          StrokeThickness="1" />
+                    <Ellipse Canvas.Left="12"
+                             Canvas.Top="1"
+                             Width="16"
+                             Height="8"
+                             Fill="Teal"
+                             Stroke="White"
+                             StrokeThickness="0.5" />
+                    <Polygon Canvas.Left="28.5"
+                             Canvas.Top="1.2"
+                             Points="9.4,0 15,7.5 0,2.8 18.8,2.8 3.8,7.5"
+                             Fill="Violet"
+                             Stroke="DarkBlue"
+                             StrokeThickness="0.2" />
+                    <Path Canvas.Left="50"
+                          Canvas.Top="5"
+                          Data="M 0,0 c 0,0 6.2,0 6.2,-3.1 c 0,0 6.2,0 6.2,3.1 h -6.2 v 3.1 l -6.2,-3.1 Z"
+                          Fill="Orange" />
+                </Canvas>
+                <TextBlock Grid.Row="1"
+                           Grid.Column="2"
+                           Grid.RowSpan="10"
+                           Margin="34,4,0,0"
+                           HorizontalAlignment="Left"
+                           VerticalAlignment="Top"
+                           Foreground="Black"
+                           Text="Hello World!" />
             </Grid>
         </StackPanel>
         <TextBlock Grid.Row="1">Rectangles</TextBlock>

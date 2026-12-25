@@ -17,6 +17,8 @@ namespace Consolonia.Core.Drawing
             Length = length;
             SourceGeometry = sourceGeometry!; // todo: check why sometimes is goes nullable?
             Transform = transform;
+            From = PStart;
+            To = PEnd;
         }
 
         public Line(Point pStart, Point pEnd, IGeometryImpl sourceGeometry = default, Matrix transform = default)
@@ -30,7 +32,16 @@ namespace Consolonia.Core.Drawing
             Length = Vertical ? (int)Math.Abs(pStart.Y - pEnd.Y) : (int)Math.Abs(pStart.X - pEnd.X);
             SourceGeometry = sourceGeometry!;
             Transform = transform;
+            From = PStart;
+            To = PEnd;
         }
+
+        /// <summary>The start as requested. <see cref="PStart" /> and <see cref="PEnd" /> flatten a diagonal.</summary>
+        public Point From { get; private init; }
+
+        public Point To { get; private init; }
+
+        private bool IsDiagonal => !From.X.IsNearlyEqual(To.X) && !From.Y.IsNearlyEqual(To.Y);
 
         public Point PStart { get; }
 
@@ -40,6 +51,9 @@ namespace Consolonia.Core.Drawing
 
         public Rect GetRenderBounds(IPen pen)
         {
+            if (IsDiagonal)
+                return new Rect(From, To).Normalize().Inflate((pen?.Thickness ?? 0) / 2);
+
             //todo: check restrictions
             Point p2 = PStart;
             p2 = Vertical ? p2.WithY(p2.Y + Length) : p2.WithX(p2.X + Length);
@@ -81,7 +95,11 @@ namespace Consolonia.Core.Drawing
                 Vertical,
                 (int)Math.Abs(vectorX + vectorY) /*always vertical or horizontal*/,
                 this,
-                transform);
+                transform)
+            {
+                From = From.Transform(transform),
+                To = To.Transform(transform)
+            };
         }
 
         public bool TryGetPointAtDistance(double distance, out Point point)
@@ -113,6 +131,7 @@ namespace Consolonia.Core.Drawing
 
         public static Line CreateMyLine(Point p1, Point p2)
         {
+            (Point from, Point to) = (p1, p2);
             (double x, double y) = p2 - p1;
             // ReSharper disable once InvertIf
             if (p1.X > p2.X || p1.Y > p2.Y)
@@ -122,7 +141,7 @@ namespace Consolonia.Core.Drawing
             }
 
             // ReSharper disable once PatternIsRedundant todo: fix
-            return x is 0 or 0d ? new Line(p1, true, (int)y) : new Line(p1, false, (int)x);
+            return new Line(p1, x is 0 or 0d, (int)(x is 0 or 0d ? y : x)) { From = from, To = to };
         }
     }
 }

@@ -24,7 +24,9 @@ namespace Consolonia.Core.Drawing
 
         public IGeometryImpl CreateEllipseGeometry(Rect rect)
         {
-            throw new NotImplementedException();
+            return _fallback != null
+                ? new PixelGeometry(_fallback.CreateEllipseGeometry(rect))
+                : throw new NotImplementedException();
         }
 
         public IGeometryImpl CreateLineGeometry(Point p1, Point p2)
@@ -39,7 +41,7 @@ namespace Consolonia.Core.Drawing
 
         public IStreamGeometryImpl CreateStreamGeometry()
         {
-            return new StreamGeometryImpl();
+            return new StreamGeometryImpl(_fallback?.CreateStreamGeometry());
         }
 
         public IGeometryImpl CreateGeometryGroup(FillRule fillRule, IReadOnlyList<IGeometryImpl> children)
@@ -320,7 +322,7 @@ namespace Consolonia.Core.Drawing
         {
             if (graphicsApiContext != null)
                 throw new NotImplementedException("Investigate this cases");
-            return new ConsoloniaPlatformRenderInterfaceContext();
+            return new ConsoloniaPlatformRenderInterfaceContext(_fallback);
         }
 
         public bool IsSupportedBitmapPixelFormat(PixelFormat format)

@@ -6,6 +6,7 @@ using Avalonia;
 using Avalonia.Media;
 using Avalonia.Platform;
 using Consolonia.Core.Infrastructure;
+using Consolonia.Core.InternalHelpers;
 
 namespace Consolonia.Core.Drawing
 {
@@ -19,19 +20,41 @@ namespace Consolonia.Core.Drawing
         public IReadOnlyList<Rectangle> Fills => _fills;
         // private SKPath _path;
 
-        public Rect Bounds { get; private set; }
+        private Rect _bounds;
+
+        public StreamGeometryImpl(IStreamGeometryImpl pixels = null)
+        {
+            Pixels = pixels;
+        }
+
+        /// <summary>The same path in the fallback renderer, for drawing in a <see cref="PixelLayer" />.</summary>
+        public IStreamGeometryImpl Pixels { get; }
+
+        /// <summary>The path has curves, which cannot be drawn with characters.</summary>
+        public bool HasCurves { get; private set; }
+
+        private bool HasDiagonals { get; set; }
+
+        private bool UsesPixelBounds => Pixels != null && (HasCurves || HasDiagonals);
+
+        public Rect Bounds
+        {
+            get => UsesPixelBounds ? Pixels.Bounds : _bounds;
+            private set => _bounds = value;
+        }
 
         public double ContourLength => _strokes.Sum(l => l.ContourLength);
 
 
         public IStreamGeometryImpl Clone()
         {
-            var cloneGeometry = new StreamGeometryImpl();
+            var cloneGeometry = new StreamGeometryImpl(Pixels?.Clone())
+                { HasCurves = HasCurves, HasDiagonals = HasDiagonals };
             foreach (Line cloneLine in _strokes.Select(l => new Line(l.PStart, l.PEnd, this, l.Transform)))
                 cloneGeometry._strokes.Add(cloneLine);
             foreach (Rectangle cloneRect in _fills.Select(r => new Rectangle(r.Rect, r, r.Transform)))
                 cloneGeometry._fills.Add(cloneRect);
-            cloneGeometry.Bounds = Bounds;
+            cloneGeometry.Bounds = _bounds;
             return cloneGeometry;
         }
 
@@ -42,6 +65,9 @@ namespace Consolonia.Core.Drawing
 
         public Rect GetRenderBounds(IPen pen)
         {
+            if (UsesPixelBounds)
+                return Pixels.GetRenderBounds(pen);
+
             Rect strokeBounds = _strokes.Aggregate(new Rect(), (rect, line) => rect.Union(line.GetRenderBounds(pen)));
             return _fills.Aggregate(strokeBounds, (rect, r) => rect.Union(r.GetRenderBounds(pen)));
         }
@@ -85,7 +111,9 @@ namespace Consolonia.Core.Drawing
 
         public ITransformedGeometryImpl WithTransform(Matrix transform)
         {
-            throw new NotImplementedException();
+            return Pixels != null
+                ? new PixelGeometry(Pixels.WithTransform(transform), this, transform)
+                : throw new NotImplementedException();
         }
 
         /// <summary>
@@ -94,6 +122,7 @@ namespace Consolonia.Core.Drawing
         private class StreamGeometryContextImpl : IStreamGeometryContextImpl
         {
             private readonly StreamGeometryImpl _geometryImpl;
+            private readonly IStreamGeometryContextImpl _pixels;
             private bool _isFilled;
             private Point _lastPoint;
 
@@ -104,11 +133,13 @@ namespace Consolonia.Core.Drawing
             public StreamGeometryContextImpl(StreamGeometryImpl geometryImpl)
             {
                 _geometryImpl = geometryImpl;
+                _pixels = geometryImpl.Pixels?.Open();
             }
 
             /// <inheritdoc />
             public void LineTo(Point point, bool isStroked)
             {
+                _pixels?.LineTo(point, isStroked);
                 LineTo(point);
             }
 
@@ -116,30 +147,43 @@ namespace Consolonia.Core.Drawing
             public void ArcTo(Point point, Size size, double rotationAngle, bool isLargeArc,
                 SweepDirection sweepDirection, bool isStroked)
             {
+                _pixels?.ArcTo(point, size, rotationAngle, isLargeArc, sweepDirection, isStroked);
                 _lastPoint = point;
             }
 
             /// <inheritdoc />
             public void CubicBezierTo(Point point1, Point point2, Point point3, bool isStroked)
             {
-                ConsoloniaPlatform.RaiseNotSupported(NotSupportedRequestCode.CubicBezierToNotSupported);
+                _geometryImpl.HasCurves = true;
+                _lastPoint = point3;
+                if (_pixels != null)
+                    _pixels.CubicBezierTo(point1, point2, point3, isStroked);
+                else
+                    ConsoloniaPlatform.RaiseNotSupported(NotSupportedRequestCode.CubicBezierToNotSupported);
             }
 
             /// <inheritdoc />
             public void QuadraticBezierTo(Point point1, Point point2, bool isStroked)
             {
-                ConsoloniaPlatform.RaiseNotSupported(NotSupportedRequestCode.QuadraticBezierToNotSupported);
+                _geometryImpl.HasCurves = true;
+                _lastPoint = point2;
+                if (_pixels != null)
+                    _pixels.QuadraticBezierTo(point1, point2, isStroked);
+                else
+                    ConsoloniaPlatform.RaiseNotSupported(NotSupportedRequestCode.QuadraticBezierToNotSupported);
             }
 
             /// <inheritdoc />
             public void BeginFigure(Point startPoint, bool isFilled)
             {
+                _pixels?.BeginFigure(startPoint, isFilled);
                 _isFilled = isFilled;
                 _lastPoint = startPoint;
             }
 
             public void EndFigure(bool isClosed)
             {
+                _pixels?.EndFigure(isClosed);
                 Rect bound = _geometryImpl._strokes.Aggregate(new Rect(), (rect, line) => rect.Union(line.Bounds));
                 _geometryImpl.Bounds = bound;
                 if (_isFilled)
@@ -154,14 +198,19 @@ namespace Consolonia.Core.Drawing
             /// <inheritdoc />
             public void SetFillRule(FillRule fillRule)
             {
+                _pixels?.SetFillRule(fillRule);
             }
 
             public void Dispose()
             {
+                _pixels?.Dispose();
             }
 
             public void LineTo(Point point)
             {
+                if (!_lastPoint.X.IsNearlyEqual(point.X) && !_lastPoint.Y.IsNearlyEqual(point.Y))
+                    _geometryImpl.HasDiagonals = true;
+
                 // our strokes are oriented from UpperLeft corner to Right or Down
                 if (_lastPoint.X > point.X || _lastPoint.Y > point.Y)
                     _geometryImpl._strokes.Add(new Line(point, _lastPoint));

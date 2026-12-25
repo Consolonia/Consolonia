@@ -8,7 +8,8 @@ using Consolonia.Core.Infrastructure;
 
 namespace Consolonia.Core.Drawing
 {
-    internal sealed class ConsoloniaPlatformRenderInterfaceContext : IPlatformRenderInterfaceContext
+    internal sealed class ConsoloniaPlatformRenderInterfaceContext(IPlatformRenderInterface fallback)
+        : IPlatformRenderInterfaceContext
     {
         public object TryGetFeature(Type featureType)
         {
@@ -33,7 +34,12 @@ namespace Consolonia.Core.Drawing
         public IDrawingContextLayerImpl CreateOffscreenRenderTarget(PixelSize pixelSize, Vector dpi,
             bool mono)
         {
-            throw new NotImplementedException();
+            if (fallback == null)
+                throw new NotSupportedException(
+                    "BitmapCache needs a renderer that draws pixels. Call UseSkia() before UseConsolonia().");
+
+            var console = AvaloniaLocator.Current.GetRequiredService<IConsoleOutput>();
+            return new PixelLayer(fallback, pixelSize, new PixelSize(console.CellPixelWidth, console.CellPixelHeight));
         }
 
         public bool IsLost => false;

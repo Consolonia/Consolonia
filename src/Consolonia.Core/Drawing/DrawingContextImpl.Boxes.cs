@@ -69,7 +69,7 @@ namespace Consolonia.Core.Drawing
                 case Line myLine:
                     DrawLineInternal(pen, myLine);
                     break;
-                case StreamGeometryImpl streamGeometry:
+                case StreamGeometryImpl { HasCurves: false } streamGeometry:
                 {
                     // if we have fills to do and a brush with opacity
                     if (brush != null &&
