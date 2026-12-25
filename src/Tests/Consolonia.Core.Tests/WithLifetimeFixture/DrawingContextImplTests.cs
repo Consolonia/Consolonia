@@ -1243,6 +1243,17 @@ namespace Consolonia.Core.Tests.WithLifetimeFixture
             }
         };
 
+        [TestCase(4, 0, 5, 1)]
+        [TestCase(0, 4, 1, 5)]
+        public void LineRenderBoundsCoverItsCells(int endX, int endY, int width, int height)
+        {
+            var line = Line.CreateMyLine(new Point(0, 0), new Point(endX, endY));
+
+            // Avalonia does not draw geometry with empty render bounds
+            Assert.AreEqual(new Rect(0, 0, width, height), line.GetRenderBounds(null));
+            Assert.AreEqual(new Rect(0, 0, endX, endY), line.Bounds);
+        }
+
         [TestCaseSource(nameof(LineVariations))]
         public void DrawLines(Point start, Point end, string expected)
         {
