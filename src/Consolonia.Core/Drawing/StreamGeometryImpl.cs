@@ -115,6 +115,7 @@ namespace Consolonia.Core.Drawing
         private class StreamGeometryContextImpl : IStreamGeometryContextImpl
         {
             private readonly StreamGeometryImpl _geometryImpl;
+            private int _figureCount;
             private bool _isFilled;
             private Point _lastPoint;
 
@@ -157,6 +158,7 @@ namespace Consolonia.Core.Drawing
             /// <inheritdoc />
             public void BeginFigure(Point startPoint, bool isFilled)
             {
+                _figureCount++;
                 _isFilled = isFilled;
                 _geometryImpl._vertices.Add(startPoint);
                 _lastPoint = startPoint;
@@ -173,7 +175,8 @@ namespace Consolonia.Core.Drawing
                 {
                     // Process vertical and horizontal strokes to determine fill rectangles
                     // large radii can shrink the sides to nothing
-                    bool isRoundedRectangle = _geometryImpl is { HasArcs: true, _strokes.Count: 4 } && !bound.IsEmpty();
+                    bool isRoundedRectangle = _figureCount == 1 && !bound.IsEmpty() &&
+                                              _geometryImpl is { HasArcs: true, _strokes.Count: 4 };
                     List<Rect> fillRectangles = isRoundedRectangle
                         ? [bound]
                         : ProcessRectilinearStrokesToFillRectangles(_geometryImpl._strokes, bound);

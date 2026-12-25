@@ -27,9 +27,9 @@ namespace Consolonia.Gallery.Tests
             await UITest.AssertHasText(
                 "▕Partial borders▏│No top│╭─────────╮",
                 " ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔ ╰──────╯│No bottom│",
-                "───────┐┌────────",
-                "No left││No right",
-                "───────┘└────────",
+                "│───────┐┌──────── ",
+                "│No left││No right ",
+                "│───────┘└──────── ",
                 "╭──────────────╮ ╭────────────────────┐",
                 "│CornerRadius=1│ │CornerRadius=1 0 1 0│",
                 "╰──────────────╯ └────────────────────╯");

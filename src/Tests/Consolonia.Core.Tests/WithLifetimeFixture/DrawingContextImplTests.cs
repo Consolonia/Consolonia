@@ -1331,6 +1331,31 @@ namespace Consolonia.Core.Tests.WithLifetimeFixture
             AssertRows(rows);
         }
 
+        [Test]
+        public void FillDoesNotCoverTheGapBetweenFigures()
+        {
+            var geometry = new StreamGeometryImpl();
+            using (IStreamGeometryContextImpl context = geometry.Open())
+            {
+                context.BeginFigure(new Point(0, 0), true);
+                context.LineTo(new Point(2, 0), true);
+                context.LineTo(new Point(2, 2), true);
+                context.LineTo(new Point(0, 2), true);
+                context.LineTo(new Point(0, 0), true);
+                context.EndFigure(true);
+
+                context.BeginFigure(new Point(8, 8), true);
+                context.ArcTo(new Point(10, 8), new Size(1, 1), 0, false, SweepDirection.Clockwise, true);
+                context.ArcTo(new Point(8, 8), new Size(1, 1), 0, false, SweepDirection.Clockwise, true);
+                context.EndFigure(true);
+            }
+
+            _dc.DrawGeometry(Brushes.Blue, null, geometry);
+
+            Assert.AreEqual(Colors.Blue, _buffer[1, 1].Background.Color);
+            Assert.AreEqual(Colors.Transparent, _buffer[5, 5].Background.Color);
+        }
+
         private void DrawRounded(IBrush brush, IPen pen, Rect rect, CornerRadius radius)
         {
             _dc.DrawRectangle(brush, pen, new RoundedRect(rect, radius));
