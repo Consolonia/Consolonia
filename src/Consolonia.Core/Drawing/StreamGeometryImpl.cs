@@ -180,6 +180,15 @@ namespace Consolonia.Core.Drawing
                 }
             }
 
+            /// <inheritdoc />
+            public void SetFillRule(FillRule fillRule)
+            {
+            }
+
+            public void Dispose()
+            {
+            }
+
             /// <summary>
             ///     Recognizes the path Avalonia builds for a rounded rectangle: top, right, bottom and left, joined by arcs.
             /// </summary>
@@ -204,15 +213,6 @@ namespace Consolonia.Core.Drawing
                     new Vector(bottomRight.X - top.To.X, right.From.Y - topLeft.Y),
                     new Vector(bottomRight.X - bottom.From.X, bottomRight.Y - right.To.Y),
                     new Vector(bottom.To.X - topLeft.X, bottomRight.Y - left.From.Y));
-            }
-
-            /// <inheritdoc />
-            public void SetFillRule(FillRule fillRule)
-            {
-            }
-
-            public void Dispose()
-            {
             }
 
             public void LineTo(Point point)

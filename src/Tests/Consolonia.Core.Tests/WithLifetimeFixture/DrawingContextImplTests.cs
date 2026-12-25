@@ -1377,21 +1377,21 @@ namespace Consolonia.Core.Tests.WithLifetimeFixture
         {
             var geometry = new StreamGeometryImpl();
             using IStreamGeometryContextImpl context = geometry.Open();
-            context.BeginFigure(new Point(rect.Left + radiusX, rect.Top), true);
-            context.LineTo(new Point(rect.Right - radiusX, rect.Top), true);
+            context.BeginFigure(new Point(rect.Left + radiusX, rect.Top));
+            context.LineTo(new Point(rect.Right - radiusX, rect.Top));
             ArcTo(rect.Right, rect.Top + radiusY);
-            context.LineTo(new Point(rect.Right, rect.Bottom - radiusY), true);
+            context.LineTo(new Point(rect.Right, rect.Bottom - radiusY));
             ArcTo(rect.Right - radiusX, rect.Bottom);
-            context.LineTo(new Point(rect.Left + radiusX, rect.Bottom), true);
+            context.LineTo(new Point(rect.Left + radiusX, rect.Bottom));
             ArcTo(rect.Left, rect.Bottom - radiusY);
-            context.LineTo(new Point(rect.Left, rect.Top + radiusY), true);
+            context.LineTo(new Point(rect.Left, rect.Top + radiusY));
             ArcTo(rect.Left + radiusX, rect.Top);
             context.EndFigure(true);
             return geometry;
 
             void ArcTo(double x, double y)
             {
-                context.ArcTo(new Point(x, y), new Size(radiusX, radiusY), 0, false, SweepDirection.Clockwise, true);
+                context.ArcTo(new Point(x, y), new Size(radiusX, radiusY), 0, false, SweepDirection.Clockwise);
             }
         }
 
