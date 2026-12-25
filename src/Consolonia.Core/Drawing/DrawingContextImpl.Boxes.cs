@@ -75,6 +75,12 @@ namespace Consolonia.Core.Drawing
                     if (frameBrush is { Opacity: > 0 })
                         DrawBorder(frameBrush, pen, border);
                     break;
+                case StreamGeometryImpl { RoundedRectangle: { } roundedRectangle }:
+                    if (pen == null)
+                        DrawRectangle(brush, null, new RoundedRect(CoverCells(roundedRectangle.Rect)));
+                    else
+                        DrawRectangle(brush, pen, roundedRectangle);
+                    break;
                 case StreamGeometryImpl streamGeometry:
                 {
                     // if we have fills to do and a brush with opacity
@@ -83,8 +89,7 @@ namespace Consolonia.Core.Drawing
                         streamGeometry.Fills.Count > 0)
                         foreach (Rectangle fill in streamGeometry.Fills)
                             // Investigate: Does the pen apply to rectangle or not?
-                            DrawRectangle(brush, null,
-                                new RoundedRect(streamGeometry.HasArcs ? CoverCells(fill.Rect) : fill.Rect));
+                            DrawRectangle(brush, null, new RoundedRect(fill.Rect));
 
                     // if we have strokes to draw, and a valid pen 
                     if (pen != null &&

@@ -66,20 +66,9 @@ namespace Consolonia.Core.Drawing
                 inner.Top - outer.Top > tolerance,
                 outer.Right - inner.Right > tolerance,
                 outer.Bottom - inner.Bottom > tolerance);
-            var corners = new RoundedCorners(
-                IsRounded(outer.TopLeft),
-                IsRounded(outer.TopRight),
-                IsRounded(outer.BottomRight),
-                IsRounded(outer.BottomLeft));
+            RoundedCorners corners = stream1.RoundedRectangle is { } outline ? RoundedCorners.From(outline) : default;
 
             return StreamGeometryImpl.CreateBorder(outer, sides, corners);
-
-            // the outline does not pass through a rounded corner
-            bool IsRounded(Point corner)
-            {
-                return stream1.HasArcs && !stream1.Vertices.Any(vertex =>
-                    Math.Abs(vertex.X - corner.X) < tolerance && Math.Abs(vertex.Y - corner.Y) < tolerance);
-            }
         }
 
         public IGeometryImpl BuildGlyphRunGeometry(GlyphRun glyphRun)

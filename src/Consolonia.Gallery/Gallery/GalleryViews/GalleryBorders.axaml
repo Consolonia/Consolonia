@@ -141,7 +141,14 @@
                     </Border.BorderBrush>
                     <TextBlock Text="CornerRadius=1 0 1 0" />
                 </Border>
-
+                <Panel>
+                    <Rectangle RadiusX="1"
+                               RadiusY="1"
+                               Stroke="Green"
+                               StrokeThickness="1" />
+                    <TextBlock Margin="1"
+                               Text="Rectangle" />
+                </Panel>
             </WrapPanel>
             <Border Name="AnimBorder"
                     BorderThickness="1"

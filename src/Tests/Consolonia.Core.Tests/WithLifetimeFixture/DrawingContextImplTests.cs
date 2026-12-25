@@ -1356,6 +1356,45 @@ namespace Consolonia.Core.Tests.WithLifetimeFixture
             Assert.AreEqual(Colors.Transparent, _buffer[5, 5].Background.Color);
         }
 
+        // the radius is not limited to the size of the rectangle
+        [TestCase(1, 1, "╭──╮", "│  │", "╰──╯")]
+        [TestCase(2, 2, "╭──╮", "│  │", "╰──╯")]
+        [TestCase(10, 10, "╭──╮", "│  │", "╰──╯")]
+        [TestCase(1, 0, "┌──┐", "│  │", "└──┘")]
+        public void DrawRectangleShapeWithRadius(double radiusX, double radiusY, params string[] rows)
+        {
+            StreamGeometryImpl geometry = CreateRoundedRectangle(new Rect(0.5, 0.5, 3, 2), radiusX, radiusY);
+            _dc.DrawGeometry(Brushes.Blue, new Pen(Brushes.Red), geometry);
+
+            AssertRows(rows);
+            Assert.AreEqual(Colors.Blue, _buffer[0, 0].Background.Color);
+            Assert.AreEqual(Colors.Blue, _buffer[3, 2].Background.Color);
+            Assert.AreEqual(Colors.Transparent, _buffer[4, 2].Background.Color);
+        }
+
+        // the same calls as Avalonia's GeometryBuilder.DrawRoundedCornersRectangle
+        private static StreamGeometryImpl CreateRoundedRectangle(Rect rect, double radiusX, double radiusY)
+        {
+            var geometry = new StreamGeometryImpl();
+            using IStreamGeometryContextImpl context = geometry.Open();
+            context.BeginFigure(new Point(rect.Left + radiusX, rect.Top), true);
+            context.LineTo(new Point(rect.Right - radiusX, rect.Top), true);
+            ArcTo(rect.Right, rect.Top + radiusY);
+            context.LineTo(new Point(rect.Right, rect.Bottom - radiusY), true);
+            ArcTo(rect.Right - radiusX, rect.Bottom);
+            context.LineTo(new Point(rect.Left + radiusX, rect.Bottom), true);
+            ArcTo(rect.Left, rect.Bottom - radiusY);
+            context.LineTo(new Point(rect.Left, rect.Top + radiusY), true);
+            ArcTo(rect.Left + radiusX, rect.Top);
+            context.EndFigure(true);
+            return geometry;
+
+            void ArcTo(double x, double y)
+            {
+                context.ArcTo(new Point(x, y), new Size(radiusX, radiusY), 0, false, SweepDirection.Clockwise, true);
+            }
+        }
+
         private void DrawRounded(IBrush brush, IPen pen, Rect rect, CornerRadius radius)
         {
             _dc.DrawRectangle(brush, pen, new RoundedRect(rect, radius));
