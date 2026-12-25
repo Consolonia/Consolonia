@@ -159,6 +159,7 @@ namespace Consolonia
             };
 
             builder.SetupWithLifetime(lifetime);
+            lifetime.ListenForShutdownRequest();
 
             // Application has been instantiated here.
             // We need to initialize it

@@ -25,6 +25,8 @@ namespace Consolonia
         private bool _disposedValue;
         private int _exitCode;
         private bool _isShuttingDown;
+        private IPlatformLifetimeEventsImpl _lifetimeEvents;
+        private Window _mainWindow;
 
         public static IConsole Console => AvaloniaLocator.Current.GetRequiredService<IConsole>();
 
@@ -46,7 +48,20 @@ namespace Consolonia
 
         public ShutdownMode ShutdownMode { get; set; } = ShutdownMode.OnExplicitShutdown;
 
-        public Window MainWindow { get; set; }
+        public Window MainWindow
+        {
+            get => _mainWindow;
+            set
+            {
+                if (_mainWindow != null)
+                    _mainWindow.Closed -= OnMainWindowClosed;
+
+                _mainWindow = value;
+
+                if (_mainWindow != null)
+                    _mainWindow.Closed += OnMainWindowClosed;
+            }
+        }
 
         public IReadOnlyList<Window> Windows => new List<Window> { MainWindow };
 
@@ -58,18 +73,23 @@ namespace Consolonia
         }
 
         /// <summary>
-        ///     Sets up the lifetime without blocking.
+        ///     Listens for the platform's shutdown request. Avalonia's lifetime does this in its internal
+        ///     ISetupApplicationLifetime.
         /// </summary>
-        public void Setup(string[] args)
+        internal void ListenForShutdownRequest()
         {
-            Startup?.Invoke(this, new ControlledApplicationLifetimeStartupEventArgs(args));
+            if (_lifetimeEvents != null)
+                return;
 
-            var lifetimeEvents = AvaloniaLocator.Current.GetService<IPlatformLifetimeEventsImpl>();
+            _lifetimeEvents = AvaloniaLocator.Current.GetService<IPlatformLifetimeEventsImpl>();
 
-            if (lifetimeEvents != null)
-                lifetimeEvents.ShutdownRequested += OnShutdownRequested;
+            if (_lifetimeEvents != null)
+                _lifetimeEvents.ShutdownRequested += OnShutdownRequested;
+        }
 
-            MainWindow.Closed += (_, _) => TryShutdown();
+        private void OnMainWindowClosed(object sender, EventArgs e)
+        {
+            TryShutdown();
         }
 
         public int Start(string[] args)
@@ -89,7 +109,9 @@ namespace Consolonia
 
         internal int StartCore(string[] args)
         {
-            Setup(args);
+            // Already done by ApplicationStartup.CreateLifetime, but not for a lifetime created in another way.
+            ListenForShutdownRequest();
+            Startup?.Invoke(this, new ControlledApplicationLifetimeStartupEventArgs(args));
 
             MainWindow.Show();
 
@@ -202,6 +224,11 @@ namespace Consolonia
                 {
                     _cts?.Dispose();
                     _cts = null;
+
+                    if (_lifetimeEvents != null)
+                        _lifetimeEvents.ShutdownRequested -= OnShutdownRequested;
+                    _lifetimeEvents = null;
+
                     if (MainWindow != null && MainWindow.PlatformImpl != null)
                     {
                         var consoleTopLevelImpl = (ConsoleWindowImpl)MainWindow.PlatformImpl;

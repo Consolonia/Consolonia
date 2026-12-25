@@ -18,6 +18,8 @@ namespace Consolonia.Core.Tests.WithLifetimeFixture
 
         private IDisposable _scope;
 
+        internal static ConsoloniaLifetimeTests.PlatformEvents PlatformEvents { get; } = new();
+
         public void Dispose()
         {
             // Do not change this code. Put cleanup code in 'Dispose(bool disposing)' method
@@ -40,6 +42,7 @@ namespace Consolonia.Core.Tests.WithLifetimeFixture
                     UnsafeInput = false,
                     UnsafeRendering = false
                 })
+                .With<IPlatformLifetimeEventsImpl>(PlatformEvents)
                 .LogToException(), []);
             console.SetupLifetime(_lifetime);
         }
