@@ -16,7 +16,7 @@ namespace Consolonia.Core.Drawing.PixelBufferImplementation
         public const char BoldChar = '█';
         public const byte BoldPattern = 0b0001_0000;
 
-        // A rounded corner is the pattern of the matching square corner, shifted into the high bits.
+        // the square corner pattern, shifted into the high bits
         public const byte RoundedTopLeftPattern = 0b0110_0000;
         public const byte RoundedTopRightPattern = 0b0011_0000;
         public const byte RoundedBottomRightPattern = 0b1001_0000;
@@ -106,9 +106,7 @@ namespace Consolonia.Core.Drawing.PixelBufferImplementation
         /// <summary>
         ///     Merge 2 patterns together. Aka, Left + Top => TopLeft
         /// </summary>
-        /// <remarks>
-        ///     Unicode has no junctions with rounded corners, so a rounded corner that meets any other line becomes square.
-        /// </remarks>
+        /// <remarks>A rounded corner that meets another line becomes square.</remarks>
         /// <param name="boxPattern"></param>
         /// <param name="overlayPattern"></param>
         /// <returns></returns>

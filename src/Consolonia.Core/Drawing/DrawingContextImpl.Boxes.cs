@@ -53,16 +53,11 @@ namespace Consolonia.Core.Drawing
             ['▗', '▖', '▘', '▝']
         ];
 
-        /// <summary>
-        ///     What happens in the cell where a line ends.
-        /// </summary>
         private enum LineEnd
         {
             Corner,
             RoundedCorner,
-
-            // the adjoining side of a partial border is missing
-            Open
+            Open // no adjoining side
         }
 
         public void DrawLine(IPen pen, Point p1, Point p2)
@@ -82,7 +77,7 @@ namespace Consolonia.Core.Drawing
                     DrawLineInternal(pen, myLine);
                     break;
                 case StreamGeometryImpl { Border: { } border }:
-                    // Avalonia fills the frame of a non-uniform border with the border brush instead of stroking it.
+                    // Avalonia passes the border brush as the fill, without a pen
                     IBrush frameBrush = brush ?? pen?.Brush;
                     if (frameBrush is { Opacity: > 0 })
                         DrawBorder(frameBrush, pen, border);
@@ -130,8 +125,7 @@ namespace Consolonia.Core.Drawing
         }
 
         /// <summary>
-        ///     Draw a rectangle. Rounded corners are only visible where two <see cref="LineStyle.SingleLine" /> edges meet;
-        ///     fills and other line styles have square corners.
+        ///     Draw a rectangle. Only <see cref="LineStyle.SingleLine" /> edges can have rounded corners.
         /// </summary>
         /// <remarks>
         ///     NOTE: Rect in avalonia has interesting semantics
@@ -178,8 +172,7 @@ namespace Consolonia.Core.Drawing
 
 
         /// <summary>
-        ///     Expands a rectangle to every cell it touches. Avalonia ends the background of a non-uniform border
-        ///     halfway through the border cells, and those cells must be filled too.
+        ///     Expands to whole cells: Avalonia ends the background of a partial border halfway through the border cells.
         /// </summary>
         private static Rect CoverCells(Rect rect)
         {
@@ -250,8 +243,7 @@ namespace Consolonia.Core.Drawing
 
             (Rect rect, BorderSides sides, RoundedCorners corners) = border;
 
-            // The edges share one gradient that spans the whole rectangle, so pass the rectangle bounds
-            // as the gradient bounds rather than letting each edge sample its own (1-cell-thick) extent.
+            // the edges share one gradient that spans the whole rectangle
             var bounds = rect.TransformToAABB(Transform).ToPixelRect();
 
             Line top = TransformLineInternal(new Line(rect.TopLeft, false, (int)rect.Width));
@@ -290,7 +282,7 @@ namespace Consolonia.Core.Drawing
                 if (!hasHorizontal || !hasVertical)
                     return LineEnd.Open;
 
-                // Unicode only has rounded corners for single lines
+                // Unicode has no other rounded corners
                 return rounded && hasRoom &&
                        horizontalStyle == LineStyle.SingleLine && verticalStyle == LineStyle.SingleLine
                     ? LineEnd.RoundedCorner
@@ -531,7 +523,6 @@ namespace Consolonia.Core.Drawing
 
             if (line.Length == 0)
             {
-                // A lone side of a one cell border has no other side to show it.
                 if (start == LineEnd.Open && end == LineEnd.Open)
                 {
                     symbol = new Symbol(GetBoxPatternFromLineStyle(pattern, lineStyle));
@@ -541,7 +532,7 @@ namespace Consolonia.Core.Drawing
                 return;
             }
 
-            // A rounded corner is drawn as one symbol by the caller: merging half lines into it would make it square.
+            // DrawBorder draws rounded corners: merging a half line into one would make it square
             if (start == LineEnd.RoundedCorner)
             {
                 head = line.Vertical ? head.WithY(head.Y + 1) : head.WithX(head.X + 1);
@@ -601,7 +592,6 @@ namespace Consolonia.Core.Drawing
                     throw new NotImplementedException("This shouldn't happen");
             }
 
-            // Without an adjoining side there is no corner, so the edge continues to the end.
             if (start == LineEnd.Open)
                 startSymbol = middleSymbol;
             if (end == LineEnd.Open)

@@ -18,17 +18,14 @@ namespace Consolonia.Core.Drawing
 
         public IReadOnlyList<Line> Strokes => _strokes;
 
-        /// <summary>
-        ///     The end points of all segments, including arcs.
-        /// </summary>
         public IReadOnlyList<Point> Vertices => _vertices;
 
         public bool HasArcs { get; private set; }
 
         /// <summary>
-        ///     Set when this geometry is the frame of a box border. It is then painted with the fill brush.
+        ///     Set when this geometry is a border frame, which is painted with the fill brush.
         /// </summary>
-        public BorderShape Border { get; private init; }
+        public BorderShape? Border { get; private init; }
 
         public IReadOnlyList<Rectangle> Fills => _fills;
         // private SKPath _path;
@@ -167,7 +164,7 @@ namespace Consolonia.Core.Drawing
 
             public void EndFigure(bool isClosed)
             {
-                // Arcs leave gaps between the strokes, so the strokes alone may not reach every edge.
+                // with arcs, the strokes may not reach every edge
                 Rect bound = _geometryImpl.HasArcs
                     ? GetVertexBounds()
                     : _geometryImpl._strokes.Aggregate(new Rect(), (rect, line) => rect.Union(line.Bounds));
@@ -175,7 +172,7 @@ namespace Consolonia.Core.Drawing
                 if (_isFilled)
                 {
                     // Process vertical and horizontal strokes to determine fill rectangles
-                    // Large radii can shrink the sides of a rounded rectangle to nothing, but it still fills its bounds.
+                    // large radii can shrink the sides to nothing
                     bool isRoundedRectangle = _geometryImpl is { HasArcs: true, _strokes.Count: 4 } && !bound.IsEmpty();
                     List<Rect> fillRectangles = isRoundedRectangle
                         ? [bound]

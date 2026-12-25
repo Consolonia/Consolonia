@@ -1294,15 +1294,15 @@ namespace Consolonia.Core.Tests.WithLifetimeFixture
         public void LineThroughRoundedCornerMakesItSquare(bool lineFirst)
         {
             var pen = new Pen(Brushes.Red);
-            if (lineFirst) DrawLines();
+            if (lineFirst) DrawCrossingLines();
             DrawRounded(null, pen, new Rect(0.5, 0.5, 3, 2), new CornerRadius(1));
-            if (!lineFirst) DrawLines();
+            if (!lineFirst) DrawCrossingLines();
 
             // top right is continued to the right, bottom left is continued down
             AssertRows("╭──┬─", "│  │", "├──╯", "│");
             return;
 
-            void DrawLines()
+            void DrawCrossingLines()
             {
                 _dc.DrawLine(pen, new Point(3.5, 0.5), new Point(4.5, 0.5));
                 _dc.DrawLine(pen, new Point(0.5, 2.5), new Point(0.5, 3.5));

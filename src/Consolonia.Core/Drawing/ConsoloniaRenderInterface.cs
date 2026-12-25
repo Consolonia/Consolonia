@@ -50,7 +50,7 @@ namespace Consolonia.Core.Drawing
 
         public IGeometryImpl CreateCombinedGeometry(GeometryCombineMode combineMode, IGeometryImpl g1, IGeometryImpl g2)
         {
-            // Only supports what Avalonia's Border asks for: the outer rectangle minus the inner one.
+            // only supports Avalonia's Border: the outer rectangle minus the inner one
 
             if (combineMode != GeometryCombineMode.Exclude)
                 throw new NotImplementedException("Only GeometryCombineMode.Exclude is supported");
@@ -58,7 +58,6 @@ namespace Consolonia.Core.Drawing
             if (g1 is not StreamGeometryImpl stream1 || g2 is not StreamGeometryImpl stream2)
                 throw new ArgumentException("Only StreamGeometryImpl is supported");
 
-            // absorbs floating point noise from layout
             const double tolerance = 0.01;
             Rect outer = stream1.Bounds;
             Rect inner = stream2.Bounds;
@@ -76,7 +75,7 @@ namespace Consolonia.Core.Drawing
 
             return StreamGeometryImpl.CreateBorder(outer, sides, corners);
 
-            // the outline passes through a square corner, but cuts a rounded one
+            // the outline does not pass through a rounded corner
             bool IsRounded(Point corner)
             {
                 return stream1.HasArcs && !stream1.Vertices.Any(vertex =>
