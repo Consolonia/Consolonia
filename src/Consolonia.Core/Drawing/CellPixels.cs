@@ -52,14 +52,18 @@ namespace Consolonia.Core.Drawing
         /// <summary>
         ///     Draws a translucent image over a cell. An image cell would replace the cell and lose what is below.
         /// </summary>
-        public static Pixel DrawOver(in Pixel below, PixelImage image)
+        /// <param name="below">The cell.</param>
+        /// <param name="image">The image to draw.</param>
+        /// <param name="belowWithText">The pixels of the cell including its text, or null to keep or drop the text.</param>
+        public static Pixel DrawOver(in Pixel below, PixelImage image, byte[] belowWithText = null)
         {
             if (image.Coverage == 0)
                 return below;
 
             var cell = new PixelSize(image.Width, image.Height);
-            Span<byte> pixels = new byte[image.Bgra.Length];
-            Read(below, pixels, cell.Width, 0, 0, cell);
+            byte[] pixels = belowWithText ?? new byte[image.Bgra.Length];
+            if (belowWithText == null)
+                Read(below, pixels, cell.Width, 0, 0, cell);
             for (int i = 0; i < pixels.Length; i += 4)
             {
                 ReadOnlySpan<byte> above = image.Bgra.Slice(i, 4);
@@ -68,7 +72,7 @@ namespace Consolonia.Core.Drawing
                         above[channel] + pixels[i + channel] * (255 - above[3]) / 255);
             }
 
-            bool keepsText = below.Foreground.Symbol.IsEmpty || (HasText(below) && image.Coverage < 0.5);
+            bool keepsText = below.Foreground.Symbol.IsEmpty || (belowWithText == null && HasText(below) && image.Coverage < 0.5);
             return new Pixel(keepsText ? below.Foreground : PixelImageBitmapConverter.PictureCellForeground,
                 new PixelBackground(Colors.Transparent, ToImage(pixels, cell.Width, 0, 0, cell)), below.CaretStyle);
         }

@@ -142,10 +142,17 @@ namespace Consolonia.Core.Drawing
             for (int x = 0; x < cells.Width; x++)
                 CellPixels.Read(_pixelBuffer[new PixelPoint(cells.X + x, cells.Y + y)], before, size.Width, x, y, cell);
 
+            // Text that is drawn over has to become pixels as well.
+            PixelFont font = SupportsPixelImages ? ConsoloniaRenderInterface.PixelFont : null;
+            var widerThanCell = new HashSet<PixelPoint>();
             byte[] after = GC.AllocateUninitializedArray<byte>(before.Length);
             using (var layer = new PixelLayer(fallback, cells.Size, cell, new Vector(1, 1)))
             {
                 layer.Fill(before);
+                if (font != null && DrawTextOfCells(font, layer, cells, cell, widerThanCell))
+                    BitmapConverter.GetVisiblePixels(layer, fallback, size, new PixelRect(size),
+                        BitmapInterpolationMode.None, before);
+
                 using (var context = (PixelDrawingContext)layer.CreateDrawingContext())
                 {
                     context.Origin = cells.Position;
@@ -159,33 +166,111 @@ namespace Consolonia.Core.Drawing
                     BitmapInterpolationMode.None, after);
             }
 
-            bool images = SupportsPixelImages;
-            bool complexEmoji = console.Capabilities.HasFlag(ConsoleCapabilities.SupportsComplexEmoji);
+            Span<double> changed = new double[cells.Width];
             for (int y = 0; y < cells.Height; y++)
             {
+                for (int x = 0; x < cells.Width; x++)
+                    changed[x] = CellPixels.GetChangedShare(before, after, size.Width, x, y, cell);
+
+                if (SupportsPixelImages)
+                    PutImages(y, changed);
+                else
+                    PutBlocks(y, changed);
+            }
+
+            ConsoleWindowImpl.DirtyRegions.AddRect(cells);
+            return true;
+
+            void PutImages(int y, Span<double> changed)
+            {
+                // A character that covers several cells changes as a whole.
+                for (int x = 0; x < cells.Width; x++)
+                {
+                    var position = new PixelPoint(cells.X + x, cells.Y + y);
+                    int width = widerThanCell.Contains(position) ? 2 : _pixelBuffer[position].Width;
+                    Span<double> character = changed.Slice(x, Math.Clamp(width, 1, cells.Width - x));
+                    if (character.Length > 1 && character.ContainsAnyExcept(0))
+                        character.Fill(1);
+                }
+
+                for (int x = 0; x < cells.Width; x++)
+                {
+                    if (changed[x] == 0)
+                        continue;
+
+                    var position = new PixelPoint(cells.X + x, cells.Y + y);
+                    Pixel below = _pixelBuffer[position];
+                    bool keepsText = font == null && CellPixels.HasText(below) && changed[x] < 0.5;
+                    _pixelBuffer[position] = new Pixel(
+                        keepsText ? below.Foreground : PixelImageBitmapConverter.PictureCellForeground,
+                        new PixelBackground(Colors.Transparent, CellPixels.ToImage(after, size.Width, x, y, cell)),
+                        below.CaretStyle);
+                }
+            }
+
+            void PutBlocks(int y, Span<double> changed)
+            {
+                bool complexEmoji = console.Capabilities.HasFlag(ConsoleCapabilities.SupportsComplexEmoji);
                 bool keepsText = false;
                 for (int x = 0; x < cells.Width; x++)
                 {
                     var position = new PixelPoint(cells.X + x, cells.Y + y);
                     Pixel below = _pixelBuffer[position];
-                    double changed = CellPixels.GetChangedShare(before, after, size.Width, x, y, cell);
                     // The second half of a wide character goes the way of the first.
-                    keepsText = below.Foreground.Symbol.IsEmpty ? keepsText : CellPixels.HasText(below) && changed < 0.5;
-                    if (changed == 0)
-                        continue;
-
-                    if (images)
-                        _pixelBuffer[position] = new Pixel(
-                            keepsText ? below.Foreground : PixelImageBitmapConverter.PictureCellForeground,
-                            new PixelBackground(Colors.Transparent,
-                                CellPixels.ToImage(after, size.Width, x, y, cell)), below.CaretStyle);
-                    else if (!keepsText)
+                    keepsText = below.Foreground.Symbol.IsEmpty
+                        ? keepsText
+                        : CellPixels.HasText(below) && changed[x] < 0.5;
+                    if (changed[x] != 0 && !keepsText)
                         _pixelBuffer[position] = CellPixels.ToBlock(after, size.Width, x, y, cell, complexEmoji);
                 }
             }
+        }
 
-            ConsoleWindowImpl.DirtyRegions.AddRect(cells);
-            return true;
+        /// <summary>
+        ///     The pixels of a cell with its letter, for drawing over it. Null if there is no letter or it cannot be
+        ///     drawn as pixels.
+        /// </summary>
+        internal byte[] ReadCellWithText(PixelPoint position, PixelSize cell)
+        {
+            Pixel pixel = _pixelBuffer[position];
+            if (ConsoloniaRenderInterface?.PixelFont is not { } font || pixel.Width != 1 || !CellPixels.HasText(pixel))
+                return null;
+
+            byte[] pixels = new byte[cell.Width * cell.Height * 4];
+            CellPixels.Read(pixel, pixels, cell.Width, 0, 0, cell);
+            using var layer = new PixelLayer(ConsoloniaRenderInterface.Fallback, new PixelSize(1, 1), cell,
+                new Vector(1, 1));
+            layer.Fill(pixels);
+            using (IDrawingContextImpl context = layer.Bitmap.CreateDrawingContext())
+                font.DrawCell(context, pixel.Foreground, false, new Vector(cell.Width, cell.Height));
+            BitmapConverter.GetVisiblePixels(layer, ConsoloniaRenderInterface.Fallback, cell, new PixelRect(cell),
+                BitmapInterpolationMode.None, pixels);
+            return pixels;
+        }
+
+        /// <returns>True if there was any text.</returns>
+        private bool DrawTextOfCells(PixelFont font, PixelLayer layer, PixelRect cells, PixelSize cell,
+            HashSet<PixelPoint> widerThanCell)
+        {
+            IDrawingContextImpl context = null;
+            for (int y = cells.Y; y < cells.Bottom; y++)
+            for (int x = cells.X; x < cells.Right; x++)
+            {
+                var position = new PixelPoint(x, y);
+                Pixel pixel = _pixelBuffer[position];
+                if (!CellPixels.HasText(pixel))
+                    continue;
+
+                context ??= layer.Bitmap.CreateDrawingContext();
+                context.Transform = Matrix.CreateTranslation((x - cells.X) * cell.Width, (y - cells.Y) * cell.Height);
+                bool isBlankAfter = x + 1 < cells.Right &&
+                                    _pixelBuffer[new PixelPoint(x + 1, y)].Foreground.Symbol.IsWhiteSpace;
+                if (font.DrawCell(context, pixel.Foreground, isBlankAfter, new Vector(cell.Width, cell.Height)))
+                    widerThanCell.Add(position);
+            }
+
+            context?.Dispose();
+            return context != null;
         }
 
         /// <summary>Every cell that the transformed rectangle touches.</summary>

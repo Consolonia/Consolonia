@@ -44,6 +44,12 @@ namespace Consolonia.Gallery.Tests
 
             int pictureCells = CountPictureCells();
 
+            // "The quick brown fox jumps over the lazy dog": the ellipse is over "dog", nothing over "The".
+            PixelPoint text = FindLabel("Shapes over text") + new PixelVector(0, 1);
+            Assert.That(UITest.PixelBuffer[(ushort)text.X, (ushort)text.Y].Foreground.Symbol.GetText(), Is.EqualTo("T"));
+            Assert.That(UITest.PixelBuffer[(ushort)(text.X + 9), (ushort)(text.Y + 2)].Foreground.Symbol.GetText(),
+                Is.Not.EqualTo("d"), "the letter is part of the picture or covered");
+
             await UITest.KeyInput(Key.Space);
             await UITest.WaitRendered();
             await UITest.AssertHasText("UseBitmap=TRUE");

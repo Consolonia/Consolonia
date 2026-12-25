@@ -216,7 +216,10 @@ namespace Consolonia.Core.Drawing
                 if (cell.Background.Image is { IsOpaque: false } image)
                 {
                     var position = new PixelPoint(intersectedRect.X + x, intersectedRect.Y + y);
-                    pixelBuffer[position] = CellPixels.DrawOver(pixelBuffer[position], image);
+                    pixelBuffer[position] = CellPixels.DrawOver(pixelBuffer[position], image,
+                        image.Coverage == 0
+                            ? null
+                            : context.ReadCellWithText(position, new PixelSize(image.Width, image.Height)));
                 }
                 else
                 {

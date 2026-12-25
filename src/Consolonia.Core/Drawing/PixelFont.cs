@@ -2,8 +2,10 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using Avalonia;
 using Avalonia.Media;
+using Avalonia.Media.Immutable;
 using Avalonia.Media.TextFormatting;
 using Avalonia.Platform;
+using Consolonia.Core.Drawing.PixelBufferImplementation;
 using Consolonia.Core.Text;
 using Consolonia.Core.Text.Fonts;
 
@@ -41,16 +43,37 @@ namespace Consolonia.Core.Drawing
             }
         }
 
-        private void DrawText(IDrawingContextImpl context, IBrush foreground, string text, FontWeight weight,
+        /// <summary>Draws the text of a cell with its top left at the origin of <paramref name="context" />.</summary>
+        /// <returns>True if the text runs into the next cell, which it only does if that is blank.</returns>
+        public bool DrawCell(IDrawingContextImpl context, in PixelForeground foreground, bool isBlankAfter,
+            Vector cellPixels)
+        {
+            var brush = new ImmutableSolidColorBrush(foreground.Color);
+            double width = foreground.Symbol.Width * cellPixels.X;
+            bool isWider = DrawText(context, brush, foreground.Symbol.GetText(),
+                foreground.Weight ?? FontWeight.Normal, foreground.Style ?? FontStyle.Normal, 0, width,
+                isBlankAfter ? width + cellPixels.X : width, cellPixels);
+
+            if (foreground.TextDecoration is { } decoration)
+            {
+                double y = decoration == PixelTextDecoration.Strikethrough ? 0.55 : 0.93;
+                context.DrawRectangle(brush, null, new Rect(0, y * cellPixels.Y, width, 1));
+            }
+
+            return isWider;
+        }
+
+        /// <returns>True if the text is wider than <paramref name="width" />.</returns>
+        private bool DrawText(IDrawingContextImpl context, IBrush foreground, string text, FontWeight weight,
             FontStyle style, double x, double width, double maxWidth, Vector cellPixels)
         {
             if (string.IsNullOrWhiteSpace(text))
-                return;
+                return false;
 
             int codePoint = char.ConvertToUtf32(text, 0);
             GlyphTypeface font = _byCodePoint.GetOrAdd((codePoint, weight, style), FindFont);
             if (font == null || !font.CharacterToGlyphMap.TryGetGlyph(codePoint, out ushort glyph))
-                return;
+                return false;
 
             (double emSize, double baseline) = GetSize(_fonts[(weight, style)] ?? font, cellPixels);
             font.TryGetHorizontalGlyphAdvance(glyph, out ushort advance);
@@ -66,6 +89,7 @@ namespace Consolonia.Core.Drawing
             using IGlyphRunImpl glyphRun = renderInterface.CreateGlyphRun(font, emSize,
                 [new GlyphInfo(glyph, 0, glyphWidth)], origin);
             context.DrawGlyphRun(foreground, glyphRun);
+            return glyphWidth > width;
         }
 
         /// <summary>The size at which the letters of a monospace font fill a cell, and where their baseline is.</summary>
