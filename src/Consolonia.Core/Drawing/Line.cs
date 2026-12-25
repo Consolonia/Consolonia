@@ -55,7 +55,8 @@ namespace Consolonia.Core.Drawing
                 return new Rect(From, To).Normalize().Inflate((pen?.Thickness ?? 0) / 2);
 
             // A line covers whole cells. Avalonia does not draw geometry with empty render bounds.
-            return new Rect(PStart, PEnd + new Vector(1, 1));
+            return new Rect(PStart, PEnd + new Vector(1, 1))
+                .Union(new Rect(PStart, PEnd).Inflate((pen?.Thickness ?? 0) / 2));
         }
 
         public bool FillContains(Point point)

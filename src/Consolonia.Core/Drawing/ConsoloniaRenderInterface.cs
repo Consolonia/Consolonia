@@ -9,7 +9,6 @@ using Avalonia.Media.TextFormatting;
 using Avalonia.Platform;
 using Consolonia.Core.Drawing.AnsiArt;
 using Consolonia.Core.Infrastructure;
-using Consolonia.Core.InternalHelpers;
 using Consolonia.Core.Text;
 
 namespace Consolonia.Core.Drawing
@@ -70,8 +69,7 @@ namespace Consolonia.Core.Drawing
                                    g2 is not StreamGeometryImpl { IsBox: true }))
                 return new PixelGeometry(pixels);
 
-            // this is handcrafted to only combine single thickness line strokes for borders.
-            // This needs to be much more robust to handle general cases.
+            // As characters, only Avalonia's Border is supported: the outer rectangle minus the inner one.
 
             if (combineMode != GeometryCombineMode.Exclude)
                 throw new NotImplementedException("Only GeometryCombineMode.Exclude is supported");
@@ -79,45 +77,18 @@ namespace Consolonia.Core.Drawing
             if (g1 is not StreamGeometryImpl stream1 || g2 is not StreamGeometryImpl stream2)
                 throw new ArgumentException("Only StreamGeometryImpl is supported");
 
-            var newGeometry = new StreamGeometryImpl(pixels);
-            using IStreamGeometryContextImpl ctx = newGeometry.Open();
-            // Resharper disable UnusedVariable
-            bool hasLeftStroke = stream2.Bounds.X.IsNearlyEqual(1);
-            bool hasTopStroke = stream2.Bounds.Y.IsNearlyEqual(1);
-            bool hasRightStroke = (stream1.Bounds.Width - stream2.Bounds.Width).IsNearlyEqual(stream2.Bounds.X + 1);
-            bool hasBottomStroke =
-                (stream1.Bounds.Height - stream2.Bounds.Height).IsNearlyEqual(stream2.Bounds.Y + 1);
-            Point topLeft = stream1.Bounds.TopLeft;
-            Point topRight = stream1.Bounds.TopRight;
-            Point bottomLeft = stream1.Bounds.BottomLeft;
-            Point bottomRight = stream1.Bounds.BottomRight;
-            Line topStroke = stream1.Strokes[0];
-            Line rightStroke = stream1.Strokes[1];
-            Line bottomStroke = stream1.Strokes[2];
-            Line leftStroke = stream1.Strokes[3];
-            // Resharper enable UnusedVariable
+            const double tolerance = 0.01;
+            Rect outer = stream1.Bounds;
+            Rect inner = stream2.Bounds;
 
-            // add "null" strokes to establish boundaries of box even when there is a single real stroke.
-            AddStroke(ctx, topLeft, topLeft);
-            AddStroke(ctx, bottomRight, bottomRight);
+            var sides = new BorderSides(
+                inner.Left - outer.Left > tolerance,
+                inner.Top - outer.Top > tolerance,
+                outer.Right - inner.Right > tolerance,
+                outer.Bottom - inner.Bottom > tolerance);
+            RoundedCorners corners = stream1.RoundedRectangle is { } outline ? RoundedCorners.From(outline) : default;
 
-            if (hasTopStroke)
-                AddStroke(ctx, topStroke.PStart, topStroke.PEnd + new Vector(-1, 0));
-            if (hasRightStroke)
-                AddStroke(ctx, rightStroke.PStart + new Vector(-1, 0), rightStroke.PEnd + new Vector(-1, -1));
-            if (hasBottomStroke)
-                AddStroke(ctx, bottomStroke.PStart + new Vector(0, -1), bottomStroke.PEnd + new Vector(-1, -1));
-            if (hasLeftStroke)
-                AddStroke(ctx, leftStroke.PStart, leftStroke.PEnd + new Vector(0, -1));
-
-            return newGeometry;
-        }
-
-        private static void AddStroke(IStreamGeometryContextImpl ctx, Point start, Point end)
-        {
-            ctx.BeginFigure(start, false);
-            ctx.LineTo(end);
-            ctx.EndFigure(true);
+            return StreamGeometryImpl.CreateBorder(outer, sides, corners, pixels);
         }
 
         public IGeometryImpl BuildGlyphRunGeometry(GlyphRun glyphRun)
@@ -176,28 +147,6 @@ namespace Consolonia.Core.Drawing
 
             return ConsoloniaPlatform.RaiseNotSupported<IBitmapImpl>(NotSupportedRequestCode.BitmapsNotSupported, this,
                 nameof(LoadBitmap));
-        }
-
-        private static bool IsAnsi(Stream stream)
-        {
-            if (!stream.CanSeek)
-                return false;
-
-            long position = stream.Position;
-            try
-            {
-                byte[] buffer = new byte[256];
-                int read = stream.Read(buffer, 0, buffer.Length);
-                for (int i = 0; i < read - 1; i++)
-                    if (buffer[i] == 0x1B && buffer[i + 1] == '[')
-                        return true;
-
-                return false;
-            }
-            finally
-            {
-                stream.Position = position;
-            }
         }
 
         public IWriteableBitmapImpl LoadWriteableBitmapToHeight(Stream stream, int height,
@@ -309,13 +258,6 @@ namespace Consolonia.Core.Drawing
                 nameof(ResizeBitmap));
         }
 
-        private IBitmapImpl ToImmutable(IWriteableBitmapImpl writeable)
-        {
-            using ILockedFramebuffer frame = writeable.Lock();
-            return _fallback.LoadBitmap(frame.Format, writeable.AlphaFormat ?? AlphaFormat.Premul,
-                frame.Address, frame.Size, frame.Dpi, frame.RowBytes);
-        }
-
         public IBitmapImpl LoadBitmap(PixelFormat format, AlphaFormat alphaFormat, IntPtr data, PixelSize size,
             Vector dpi, int stride)
         {
@@ -356,7 +298,7 @@ namespace Consolonia.Core.Drawing
             throw new NotImplementedException();
         }
 
-        public bool SupportsIndividualRoundRects => false;
+        public bool SupportsIndividualRoundRects => true;
 
         public AlphaFormat DefaultAlphaFormat
         {
@@ -379,5 +321,34 @@ namespace Consolonia.Core.Drawing
         }
 
         public bool SupportsRegions => false;
+
+        private static bool IsAnsi(Stream stream)
+        {
+            if (!stream.CanSeek)
+                return false;
+
+            long position = stream.Position;
+            try
+            {
+                byte[] buffer = new byte[256];
+                int read = stream.Read(buffer, 0, buffer.Length);
+                for (int i = 0; i < read - 1; i++)
+                    if (buffer[i] == 0x1B && buffer[i + 1] == '[')
+                        return true;
+
+                return false;
+            }
+            finally
+            {
+                stream.Position = position;
+            }
+        }
+
+        private IBitmapImpl ToImmutable(IWriteableBitmapImpl writeable)
+        {
+            using ILockedFramebuffer frame = writeable.Lock();
+            return _fallback.LoadBitmap(frame.Format, writeable.AlphaFormat ?? AlphaFormat.Premul,
+                frame.Address, frame.Size, frame.Dpi, frame.RowBytes);
+        }
     }
 }

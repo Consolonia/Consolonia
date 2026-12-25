@@ -264,6 +264,26 @@
                         </Panel>
                     </Panel>
                 </StackPanel>
+                <StackPanel>
+                    <TextBlock Text="Rounded Border" />
+                    <Panel Classes="shape">
+                        <Panel Classes="turn">
+                            <Border Margin="2,1" Background="White" BorderBrush="DarkBlue" BorderThickness="1" CornerRadius="1">
+                                <TextBlock Text="Rounded" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                        </Panel>
+                    </Panel>
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock Text="Partial Border" />
+                    <Panel Classes="shape">
+                        <Panel Classes="turn">
+                            <Border Margin="2,1" Background="White" BorderBrush="DarkBlue" BorderThickness="1,0,1,1" CornerRadius="1">
+                                <TextBlock Text="No top" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                        </Panel>
+                    </Panel>
+                </StackPanel>
             </WrapPanel>
         </ScrollViewer>
     </DockPanel>

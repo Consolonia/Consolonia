@@ -1243,12 +1243,194 @@ namespace Consolonia.Core.Tests.WithLifetimeFixture
             }
         };
 
+        [TestCase(LineStyle.SingleLine, '─', '│')]
+        [TestCase(LineStyle.DoubleLine, '═', '║')]
+        [TestCase(LineStyle.Bold, '█', '█')]
+        [TestCase(LineStyle.Edge, '─', '│')]
+        [TestCase(LineStyle.EdgeWide, '─', '│')]
+        public void DrawLineUsesLineStyle(LineStyle lineStyle, char horizontal, char vertical)
+        {
+            var pen = new Pen(new LineBrush { Brush = Brushes.Red, LineStyle = lineStyle });
+            _dc.DrawLine(pen, new Point(1, 0), new Point(4, 0));
+            _dc.DrawLine(pen, new Point(0, 1), new Point(0, 4));
+
+            Assert.AreEqual(horizontal, _buffer[2, 0].Foreground.Symbol.Character);
+            Assert.AreEqual(vertical, _buffer[0, 2].Foreground.Symbol.Character);
+        }
+
+        [TestCase(4, 0, 5, 1)]
+        [TestCase(0, 4, 1, 5)]
+        public void LineRenderBoundsCoverItsCells(int endX, int endY, int width, int height)
+        {
+            var line = Line.CreateMyLine(new Point(0, 0), new Point(endX, endY));
+
+            // Avalonia does not draw geometry with empty render bounds
+            Assert.AreEqual(new Rect(0, 0, width, height), line.GetRenderBounds(null));
+            Assert.AreEqual(new Rect(0, 0, endX, endY), line.Bounds);
+        }
+
         [TestCaseSource(nameof(LineVariations))]
         public void DrawLines(Point start, Point end, string expected)
         {
             _dc.DrawLine(new Pen(Brushes.Black), start, end);
             string text = _buffer.PrintBuffer();
             Assert.AreEqual(expected.Trim(), text.Trim());
+        }
+
+        [Test]
+        public void DrawRoundedRectangle()
+        {
+            DrawRounded(Brushes.Blue, new Pen(Brushes.Red), new Rect(0.5, 0.5, 3, 2), new CornerRadius(1));
+
+            AssertRows("╭──╮", "│  │", "╰──╯");
+            Assert.AreEqual(Colors.Red, _buffer[0, 0].Foreground.Color);
+            Assert.AreEqual(Colors.Blue, _buffer[0, 0].Background.Color);
+        }
+
+        [Test]
+        public void DrawRoundedRectangleTwiceStaysRounded()
+        {
+            for (int i = 0; i < 2; i++)
+                DrawRounded(null, new Pen(Brushes.Red), new Rect(0.5, 0.5, 3, 2), new CornerRadius(1));
+
+            AssertRows("╭──╮", "│  │", "╰──╯");
+        }
+
+        [Test]
+        public void DrawRectangleWithIndividuallyRoundedCorners()
+        {
+            DrawRounded(null, new Pen(Brushes.Red), new Rect(0.5, 0.5, 3, 2), new CornerRadius(1, 0, 1, 0));
+
+            AssertRows("╭──┐", "│  │", "└──╯");
+        }
+
+        [TestCase(LineStyle.DoubleLine, "╔══╗")]
+        [TestCase(LineStyle.Bold, "████")]
+        [TestCase(LineStyle.EdgeWide, "▗▄▄▖")]
+        public void DrawRoundedRectangleWithOtherLineStylesIsSquare(LineStyle lineStyle, string firstRow)
+        {
+            var pen = new Pen(new LineBrush { Brush = Brushes.Red, LineStyle = lineStyle });
+            DrawRounded(null, pen, new Rect(0.5, 0.5, 3, 2), new CornerRadius(1));
+
+            AssertRows(firstRow);
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void LineThroughRoundedCornerMakesItSquare(bool lineFirst)
+        {
+            var pen = new Pen(Brushes.Red);
+            if (lineFirst) DrawCrossingLines();
+            DrawRounded(null, pen, new Rect(0.5, 0.5, 3, 2), new CornerRadius(1));
+            if (!lineFirst) DrawCrossingLines();
+
+            // top right is continued to the right, bottom left is continued down
+            AssertRows("╭──┬─", "│  │", "├──╯", "│");
+            return;
+
+            void DrawCrossingLines()
+            {
+                _dc.DrawLine(pen, new Point(3.5, 0.5), new Point(4.5, 0.5));
+                _dc.DrawLine(pen, new Point(0.5, 2.5), new Point(0.5, 3.5));
+            }
+        }
+
+        [Test]
+        public void AdjacentRoundedRectanglesShareSquareJunctions()
+        {
+            var pen = new Pen(Brushes.Red);
+            DrawRounded(null, pen, new Rect(0.5, 0.5, 3, 2), new CornerRadius(1));
+            DrawRounded(null, pen, new Rect(3.5, 0.5, 3, 2), new CornerRadius(1));
+
+            AssertRows("╭──┬──╮", "│  │  │", "╰──┴──╯");
+        }
+
+        [TestCase(true, false, 4, 1, "│")]
+        [TestCase(false, true, 4, 2, "", "────")]
+        [TestCase(false, true, 1, 1, "─")]
+        public void DrawBorderWithOneSide(bool left, bool bottom, int width, int height, params string[] rows)
+        {
+            var geometry = StreamGeometryImpl.CreateBorder(new Rect(0, 0, width, height),
+                new BorderSides(left, false, false, bottom), default);
+            _dc.DrawGeometry(Brushes.Red, null, geometry);
+
+            AssertRows(rows);
+        }
+
+        [Test]
+        public void FillDoesNotCoverTheGapBetweenFigures()
+        {
+            var geometry = new StreamGeometryImpl();
+            using (IStreamGeometryContextImpl context = geometry.Open())
+            {
+                context.BeginFigure(new Point(0, 0));
+                context.LineTo(new Point(2, 0));
+                context.LineTo(new Point(2, 2));
+                context.LineTo(new Point(0, 2));
+                context.LineTo(new Point(0, 0));
+                context.EndFigure(true);
+
+                context.BeginFigure(new Point(8, 8));
+                context.ArcTo(new Point(10, 8), new Size(1, 1), 0, false, SweepDirection.Clockwise);
+                context.ArcTo(new Point(8, 8), new Size(1, 1), 0, false, SweepDirection.Clockwise);
+                context.EndFigure(true);
+            }
+
+            _dc.DrawGeometry(Brushes.Blue, null, geometry);
+
+            Assert.AreEqual(Colors.Blue, _buffer[1, 1].Background.Color);
+            Assert.AreEqual(Colors.Transparent, _buffer[5, 5].Background.Color);
+        }
+
+        // the radius is not limited to the size of the rectangle
+        [TestCase(1, 1, "╭──╮", "│  │", "╰──╯")]
+        [TestCase(2, 2, "╭──╮", "│  │", "╰──╯")]
+        [TestCase(10, 10, "╭──╮", "│  │", "╰──╯")]
+        [TestCase(1, 0, "┌──┐", "│  │", "└──┘")]
+        public void DrawRectangleShapeWithRadius(double radiusX, double radiusY, params string[] rows)
+        {
+            StreamGeometryImpl geometry = CreateRoundedRectangle(new Rect(0.5, 0.5, 3, 2), radiusX, radiusY);
+            _dc.DrawGeometry(Brushes.Blue, new Pen(Brushes.Red), geometry);
+
+            AssertRows(rows);
+            Assert.AreEqual(Colors.Blue, _buffer[0, 0].Background.Color);
+            Assert.AreEqual(Colors.Blue, _buffer[3, 2].Background.Color);
+            Assert.AreEqual(Colors.Transparent, _buffer[4, 2].Background.Color);
+        }
+
+        // the same calls as Avalonia's GeometryBuilder.DrawRoundedCornersRectangle
+        private static StreamGeometryImpl CreateRoundedRectangle(Rect rect, double radiusX, double radiusY)
+        {
+            var geometry = new StreamGeometryImpl();
+            using IStreamGeometryContextImpl context = geometry.Open();
+            context.BeginFigure(new Point(rect.Left + radiusX, rect.Top));
+            context.LineTo(new Point(rect.Right - radiusX, rect.Top));
+            ArcTo(rect.Right, rect.Top + radiusY);
+            context.LineTo(new Point(rect.Right, rect.Bottom - radiusY));
+            ArcTo(rect.Right - radiusX, rect.Bottom);
+            context.LineTo(new Point(rect.Left + radiusX, rect.Bottom));
+            ArcTo(rect.Left, rect.Bottom - radiusY);
+            context.LineTo(new Point(rect.Left, rect.Top + radiusY));
+            ArcTo(rect.Left + radiusX, rect.Top);
+            context.EndFigure(true);
+            return geometry;
+
+            void ArcTo(double x, double y)
+            {
+                context.ArcTo(new Point(x, y), new Size(radiusX, radiusY), 0, false, SweepDirection.Clockwise);
+            }
+        }
+
+        private void DrawRounded(IBrush brush, IPen pen, Rect rect, CornerRadius radius)
+        {
+            _dc.DrawRectangle(brush, pen, new RoundedRect(rect, radius));
+        }
+
+        private void AssertRows(params string[] rows)
+        {
+            string[] actual = _buffer.PrintBuffer().Split('\n').Take(rows.Length).Select(row => row.TrimEnd())
+                .ToArray();
+            CollectionAssert.AreEqual(rows, actual);
         }
 
         internal static PixelBufferCoordinate SetOrigin(DrawingContextImpl dc, ushort x, ushort y)

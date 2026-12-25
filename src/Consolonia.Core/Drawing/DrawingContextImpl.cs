@@ -129,11 +129,9 @@ namespace Consolonia.Core.Drawing
 
         public void PushClip(RoundedRect clip)
         {
-            if (clip.IsRounded)
-                ConsoloniaPlatform.RaiseNotSupported(
-                    NotSupportedRequestCode.PushClipWithRoundedRectNotSupported, this, clip);
-
-            PushClip(clip.Rect);
+            // a rounded corner still occupies its whole cell
+            PushPixelClip(HasPixelTransform ? context => context.PushClip(clip) : null);
+            PushCellClip(clip.Rect);
         }
 
         public void PushClip(IPlatformRenderInterfaceRegion region)

@@ -20,5 +20,20 @@ namespace Consolonia.Gallery.Tests
                 "▕LineStyle=Edge▏▐LineStyle=EdgeWide▌█LineStyle=Bold█ ",
                 " ▔▔▔▔▔▔▔▔▔▔▔▔▔▔ ▝▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▘████████████████ ");
         }
+
+        [Test]
+        public async Task RoundedAndPartialBorders()
+        {
+            await UITest.AssertHasText(
+                "                         ╭─────────╮",
+                "▕Partial borders▏│No top││No bottom│",
+                " ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔ ╰──────╯           ",
+                "│ ───────┐┌──────── ",
+                "│ No left││No right ",
+                "│ ───────┘└──────── ",
+                "╭──────────────╮ ╭────────────────────┐ ╭─────────╮",
+                "│CornerRadius=1│ │CornerRadius=1 0 1 0│ │Rectangle│",
+                "╰──────────────╯ └────────────────────╯ ╰─────────╯");
+        }
     }
 }
