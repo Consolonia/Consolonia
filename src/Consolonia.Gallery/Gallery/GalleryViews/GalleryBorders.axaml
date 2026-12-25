@@ -86,7 +86,8 @@
                     <TextBlock Text="Partial borders"
                                Background="{DynamicResource SystemControlBackgroundBaseMediumBrush}" />
                 </Border>
-                <Border BorderThickness="1 0 1 1" CornerRadius="1"
+                <Border BorderThickness="1 0 1 1"
+                        CornerRadius="1"
                         Margin="0 1 0 0"
                         VerticalAlignment="Top">
                     <Border.BorderBrush>
@@ -95,7 +96,8 @@
                     </Border.BorderBrush>
                     <TextBlock Text="No top" />
                 </Border>
-                <Border BorderThickness="1 1 1 0" CornerRadius="1"
+                <Border BorderThickness="1 1 1 0"
+                        CornerRadius="1"
                         VerticalAlignment="Top">
                     <Border.BorderBrush>
                         <console:LineBrush LineStyle="SingleLine"
@@ -123,14 +125,16 @@
                 </Border>
             </WrapPanel>
             <WrapPanel ItemSpacing="1">
-                <Border BorderThickness="1" CornerRadius="1">
+                <Border BorderThickness="1"
+                        CornerRadius="1">
                     <Border.BorderBrush>
                         <console:LineBrush LineStyle="SingleLine"
                                            Brush="Green" />
                     </Border.BorderBrush>
                     <TextBlock Text="CornerRadius=1" />
                 </Border>
-                <Border BorderThickness="1" CornerRadius="1 0 1 0">
+                <Border BorderThickness="1"
+                        CornerRadius="1 0 1 0">
                     <Border.BorderBrush>
                         <console:LineBrush LineStyle="SingleLine"
                                            Brush="Green" />

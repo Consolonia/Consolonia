@@ -53,13 +53,6 @@ namespace Consolonia.Core.Drawing
             ['▗', '▖', '▘', '▝']
         ];
 
-        private enum LineEnd
-        {
-            Corner,
-            RoundedCorner,
-            Open // no adjoining side
-        }
-
         public void DrawLine(IPen pen, Point p1, Point p2)
         {
             DrawLineInternal(pen, Line.CreateMyLine(p1, p2));
@@ -144,7 +137,7 @@ namespace Consolonia.Core.Drawing
             if (roundedRect.Rect.IsEmpty()) return;
 
             Rect rect = roundedRect.Rect;
-            var corners = RoundedCorners.From(roundedRect);
+            RoundedCorners corners = RoundedCorners.From(roundedRect);
             if (pen != null && brush != null)
             {
                 // This is one of those places where Avalonia/Consolonia don't align well due to character nature of consolonia.
@@ -740,6 +733,13 @@ namespace Consolonia.Core.Drawing
             }
 
             ConsoleWindowImpl.DirtyRegions.AddRect(intersectLine);
+        }
+
+        private enum LineEnd
+        {
+            Corner,
+            RoundedCorner,
+            Open // no adjoining side
         }
     }
 }

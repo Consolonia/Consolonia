@@ -9,7 +9,6 @@ using Avalonia.Media.TextFormatting;
 using Avalonia.Platform;
 using Consolonia.Core.Drawing.AnsiArt;
 using Consolonia.Core.Infrastructure;
-using Consolonia.Core.InternalHelpers;
 using Consolonia.Core.Text;
 
 namespace Consolonia.Core.Drawing
@@ -141,28 +140,6 @@ namespace Consolonia.Core.Drawing
                 nameof(LoadBitmap));
         }
 
-        private static bool IsAnsi(Stream stream)
-        {
-            if (!stream.CanSeek)
-                return false;
-
-            long position = stream.Position;
-            try
-            {
-                byte[] buffer = new byte[256];
-                int read = stream.Read(buffer, 0, buffer.Length);
-                for (int i = 0; i < read - 1; i++)
-                    if (buffer[i] == 0x1B && buffer[i + 1] == '[')
-                        return true;
-
-                return false;
-            }
-            finally
-            {
-                stream.Position = position;
-            }
-        }
-
         public IWriteableBitmapImpl LoadWriteableBitmapToHeight(Stream stream, int height,
             BitmapInterpolationMode interpolationMode)
         {
@@ -272,13 +249,6 @@ namespace Consolonia.Core.Drawing
                 nameof(ResizeBitmap));
         }
 
-        private IBitmapImpl ToImmutable(IWriteableBitmapImpl writeable)
-        {
-            using ILockedFramebuffer frame = writeable.Lock();
-            return _fallback.LoadBitmap(frame.Format, writeable.AlphaFormat ?? AlphaFormat.Premul,
-                frame.Address, frame.Size, frame.Dpi, frame.RowBytes);
-        }
-
         public IBitmapImpl LoadBitmap(PixelFormat format, AlphaFormat alphaFormat, IntPtr data, PixelSize size,
             Vector dpi, int stride)
         {
@@ -342,5 +312,34 @@ namespace Consolonia.Core.Drawing
         }
 
         public bool SupportsRegions => false;
+
+        private static bool IsAnsi(Stream stream)
+        {
+            if (!stream.CanSeek)
+                return false;
+
+            long position = stream.Position;
+            try
+            {
+                byte[] buffer = new byte[256];
+                int read = stream.Read(buffer, 0, buffer.Length);
+                for (int i = 0; i < read - 1; i++)
+                    if (buffer[i] == 0x1B && buffer[i + 1] == '[')
+                        return true;
+
+                return false;
+            }
+            finally
+            {
+                stream.Position = position;
+            }
+        }
+
+        private IBitmapImpl ToImmutable(IWriteableBitmapImpl writeable)
+        {
+            using ILockedFramebuffer frame = writeable.Lock();
+            return _fallback.LoadBitmap(frame.Format, writeable.AlphaFormat ?? AlphaFormat.Premul,
+                frame.Address, frame.Size, frame.Dpi, frame.RowBytes);
+        }
     }
 }

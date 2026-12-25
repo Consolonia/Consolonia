@@ -34,13 +34,6 @@ namespace Consolonia.Core.Drawing
 
         public double ContourLength => _strokes.Sum(l => l.ContourLength);
 
-
-        public static StreamGeometryImpl CreateBorder(Rect bounds, BorderSides sides, RoundedCorners corners)
-        {
-            var rect = new Rect(bounds.X, bounds.Y, Math.Max(0, bounds.Width - 1), Math.Max(0, bounds.Height - 1));
-            return new StreamGeometryImpl { Bounds = bounds, Border = new BorderShape(rect, sides, corners) };
-        }
-
         public IStreamGeometryImpl Clone()
         {
             var cloneGeometry = new StreamGeometryImpl { Border = Border, HasArcs = HasArcs };
@@ -107,6 +100,13 @@ namespace Consolonia.Core.Drawing
         public ITransformedGeometryImpl WithTransform(Matrix transform)
         {
             throw new NotImplementedException();
+        }
+
+
+        public static StreamGeometryImpl CreateBorder(Rect bounds, BorderSides sides, RoundedCorners corners)
+        {
+            var rect = new Rect(bounds.X, bounds.Y, Math.Max(0, bounds.Width - 1), Math.Max(0, bounds.Height - 1));
+            return new StreamGeometryImpl { Bounds = bounds, Border = new BorderShape(rect, sides, corners) };
         }
 
         /// <summary>
@@ -184,14 +184,6 @@ namespace Consolonia.Core.Drawing
                 }
             }
 
-            private Rect GetVertexBounds()
-            {
-                List<Point> vertices = _geometryImpl._vertices;
-                return new Rect(
-                    new Point(vertices.Min(p => p.X), vertices.Min(p => p.Y)),
-                    new Point(vertices.Max(p => p.X), vertices.Max(p => p.Y)));
-            }
-
             /// <inheritdoc />
             public void SetFillRule(FillRule fillRule)
             {
@@ -199,6 +191,14 @@ namespace Consolonia.Core.Drawing
 
             public void Dispose()
             {
+            }
+
+            private Rect GetVertexBounds()
+            {
+                List<Point> vertices = _geometryImpl._vertices;
+                return new Rect(
+                    new Point(vertices.Min(p => p.X), vertices.Min(p => p.Y)),
+                    new Point(vertices.Max(p => p.X), vertices.Max(p => p.Y)));
             }
 
             public void LineTo(Point point)
