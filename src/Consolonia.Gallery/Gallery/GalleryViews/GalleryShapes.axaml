@@ -66,15 +66,7 @@
                     <TextBlock Text="Rectangle" />
                     <Panel Classes="shape">
                         <Panel Classes="turn">
-                            <Rectangle Margin="2,1" Fill="Gold" Stroke="Black" StrokeThickness="1" />
-                        </Panel>
-                    </Panel>
-                </StackPanel>
-                <StackPanel>
-                    <TextBlock Text="Rounded Rectangle" />
-                    <Panel Classes="shape">
-                        <Panel Classes="turn">
-                            <Rectangle Margin="2,1" RadiusX="2" RadiusY="1" Fill="Gold" Stroke="Black" StrokeThickness="1" />
+                            <Rectangle Margin="2,1" Fill="Gold" />
                         </Panel>
                     </Panel>
                 </StackPanel>
@@ -251,36 +243,6 @@
                     <Panel Classes="shape">
                         <Panel Classes="turn">
                             <CheckBox Content="Check" IsChecked="True" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        </Panel>
-                    </Panel>
-                </StackPanel>
-                <StackPanel>
-                    <TextBlock Text="Border" />
-                    <Panel Classes="shape">
-                        <Panel Classes="turn">
-                            <Border Margin="2,1" Background="White" BorderBrush="DarkBlue" BorderThickness="1">
-                                <TextBlock Text="Border" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                            </Border>
-                        </Panel>
-                    </Panel>
-                </StackPanel>
-                <StackPanel>
-                    <TextBlock Text="Rounded Border" />
-                    <Panel Classes="shape">
-                        <Panel Classes="turn">
-                            <Border Margin="2,1" Background="White" BorderBrush="DarkBlue" BorderThickness="1" CornerRadius="1">
-                                <TextBlock Text="Rounded" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                            </Border>
-                        </Panel>
-                    </Panel>
-                </StackPanel>
-                <StackPanel>
-                    <TextBlock Text="Partial Border" />
-                    <Panel Classes="shape">
-                        <Panel Classes="turn">
-                            <Border Margin="2,1" Background="White" BorderBrush="DarkBlue" BorderThickness="1,0,1,1" CornerRadius="1">
-                                <TextBlock Text="No top" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                            </Border>
                         </Panel>
                     </Panel>
                 </StackPanel>

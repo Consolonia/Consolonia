@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalonia;
@@ -34,7 +35,7 @@ namespace Consolonia.Gallery.Tests
             Assert.That(LineCharacter(), Is.EqualTo("─"));
             using (SKBitmap screen = TakeScreenshot($"Shapes-{_pixelImages}-auto"))
             {
-                PixelPoint image = FindFirst(Colors.LightBlue) + new PixelVector(2, 27);
+                PixelPoint image = FindLabel("Image") + new PixelVector(2, 1);
                 // Block characters blend the corner with the edge of the picture.
                 if (_pixelImages)
                     Assert.That(screen.GetPixel(image.X * 8 + 1, image.Y * 16 + 1), Is.EqualTo(new SKColor(173, 216, 230)),
@@ -120,6 +121,22 @@ namespace Consolonia.Gallery.Tests
             {
                 await Dispatcher.UIThread.InvokeAsync(() => Assert.That(button.Content, Is.EqualTo(content)));
             }
+        }
+
+        /// <summary>The start of a tile's label, which has two spaces or the edge of the page before it.</summary>
+        private PixelPoint FindLabel(string label)
+        {
+            PixelBuffer buffer = UITest.PixelBuffer;
+            for (ushort y = 0; y < buffer.Height; y++)
+            {
+                string row = string.Concat(Enumerable.Range(0, buffer.Width).Select(x =>
+                    buffer[(ushort)x, y].Foreground.Symbol.GetText() is { Length: 1 } text ? text : " "));
+                int x = row.IndexOf($"  {label}  ", 25, StringComparison.Ordinal);
+                if (x >= 0)
+                    return new PixelPoint(x + 2, y);
+            }
+
+            throw new AssertionException($"There is no tile '{label}'.");
         }
 
         private string LineCharacter()
