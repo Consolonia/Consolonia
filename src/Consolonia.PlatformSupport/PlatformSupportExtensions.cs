@@ -120,7 +120,6 @@ namespace Consolonia
 
         internal static ConsoleClipboard CreateLinuxClipboard(Func<string, string> getEnvironmentVariable)
         {
-            // xclip needs an X display as well: without one it can be installed, but every copy fails.
             if (string.IsNullOrEmpty(getEnvironmentVariable("DISPLAY")))
                 return CreateTerminalClipboard(getEnvironmentVariable);
 
