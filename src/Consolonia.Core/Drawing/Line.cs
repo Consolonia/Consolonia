@@ -54,10 +54,8 @@ namespace Consolonia.Core.Drawing
             if (IsDiagonal)
                 return new Rect(From, To).Normalize().Inflate((pen?.Thickness ?? 0) / 2);
 
-            //todo: check restrictions
-            Point p2 = PStart;
-            p2 = Vertical ? p2.WithY(p2.Y + Length) : p2.WithX(p2.X + Length);
-            return new Rect(PStart, p2);
+            // A line covers whole cells. Avalonia does not draw geometry with empty render bounds.
+            return new Rect(PStart, PEnd + new Vector(1, 1));
         }
 
         public bool FillContains(Point point)
@@ -118,7 +116,7 @@ namespace Consolonia.Core.Drawing
             throw new NotImplementedException();
         }
 
-        public Rect Bounds => GetRenderBounds(null);
+        public Rect Bounds => IsDiagonal ? GetRenderBounds(null) : new Rect(PStart, PEnd);
 
         public double ContourLength => Length * 2;
         public IGeometryImpl SourceGeometry { get; }

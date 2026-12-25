@@ -8,6 +8,8 @@ using Avalonia.Skia;
 using Consolonia.Core.Drawing;
 using NUnit.Framework;
 
+// CreateLayer draws before it returns, so what the lambdas capture is still alive.
+// ReSharper disable AccessToDisposedClosure
 namespace Consolonia.Core.Tests
 {
     /// <summary>

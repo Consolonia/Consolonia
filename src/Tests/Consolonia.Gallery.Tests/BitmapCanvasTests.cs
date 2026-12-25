@@ -1,13 +1,7 @@
-using System;
-using System.IO;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Media;
-using Avalonia.Platform;
-using Consolonia.Controls;
 using Consolonia.Core.Drawing.PixelBufferImplementation;
-using Consolonia.Core.Infrastructure;
-using Consolonia.Fonts;
 using Consolonia.Gallery.Tests.Base;
 using NUnit.Framework;
 using SkiaSharp;
@@ -16,45 +10,22 @@ namespace Consolonia.Gallery.Tests
 {
     [TestFixture(true)]
     [TestFixture(false)]
-    internal class BitmapCanvasTests : GalleryTestsBaseBase
+    internal class BitmapCanvasTests : SkiaGalleryTestsBase
     {
         private readonly bool _pixelImages;
 
-        public BitmapCanvasTests(bool pixelImages) : base(new PixelBufferSize(130, 40))
+        public BitmapCanvasTests(bool pixelImages) : base(new PixelBufferSize(130, 40), pixelImages)
         {
             _pixelImages = pixelImages;
             Args[1] = "Canvas";
-        }
-
-        protected override AppBuilder CreateAppBuilder()
-        {
-            if (_pixelImages)
-                UITest.Capabilities |= ConsoleCapabilities.SupportsPixelImages;
-
-            // Skia has to come before Consolonia, which wraps it.
-            return AppBuilder.Configure<App>()
-                .UseSkia()
-                .UseConsole(UITest)
-                .UseConsolonia()
-                .UseConsoleColorMode(new RgbConsoleColorMode())
-                .With<IPlatformSettings>(new ConsoloniaPlatformSettings
-                {
-                    UnsafeInput = false,
-                    UnsafeRendering = false
-                })
-                .WithConsoleFonts()
-                .LogToException();
         }
 
         [Test]
         public async Task DrawsDiagonalLineEllipseAndPaths()
         {
             await UITest.WaitRendered();
-            using SKBitmap screen = TakeScreenshot(out PixelPoint canvas);
-            string path = Path.Combine(TestContext.CurrentContext.WorkDirectory, $"BitmapCanvas-{_pixelImages}.png");
-            using (FileStream file = File.Create(path))
-                screen.Encode(file, SKEncodedImageFormat.Png, 100);
-            TestContext.AddTestAttachment(path);
+            PixelPoint canvas = FindFirst(Colors.LightBlue);
+            using SKBitmap screen = TakeScreenshot($"BitmapCanvas-{_pixelImages}");
 
             Assert.Multiple(() =>
             {
@@ -92,58 +63,6 @@ namespace Consolonia.Gallery.Tests
                 Assert.That((actual.Red, actual.Green, actual.Blue), Is.EqualTo((expected.R, expected.G, expected.B)),
                     what);
             }
-        }
-
-        /// <summary>The backgrounds of the cells, and for picture cells their pixels.</summary>
-        private SKBitmap TakeScreenshot(out PixelPoint canvas)
-        {
-            PixelBuffer buffer = UITest.PixelBuffer;
-            int width = UITest.CellPixelWidth, height = UITest.CellPixelHeight;
-            var bitmap = new SKBitmap(new SKImageInfo(buffer.Width * width, buffer.Height * height,
-                SKColorType.Bgra8888, SKAlphaType.Premul));
-            canvas = default;
-            for (int y = buffer.Height - 1; y >= 0; y--)
-            for (int x = buffer.Width - 1; x >= 0; x--)
-            {
-                Pixel pixel = buffer[(ushort)x, (ushort)y];
-                Color color = pixel.Background.Color;
-                if (pixel.Background.Image != null || color == Colors.LightBlue)
-                    canvas = new PixelPoint(x, y);
-
-                for (int py = 0; py < height; py++)
-                for (int px = 0; px < width; px++)
-                {
-                    SKColor sk = new(color.R, color.G, color.B);
-                    if (pixel.Background.Image is { } image)
-                    {
-                        ReadOnlySpan<byte> bgra = image.Bgra.Slice((py * width + px) * 4, 4);
-                        sk = new SKColor(bgra[2], bgra[1], bgra[0]);
-                    }
-                    else if (IsLit(pixel.Foreground.Symbol.GetText(), px >= width / 2, py >= height / 2))
-                    {
-                        Color fg = pixel.Foreground.Color;
-                        sk = new SKColor(fg.R, fg.G, fg.B);
-                    }
-
-                    bitmap.SetPixel(x * width + px, y * height + py, sk);
-                }
-            }
-
-            return bitmap;
-        }
-
-        private static bool IsLit(string glyph, bool right, bool bottom)
-        {
-            string lit = glyph switch
-            {
-                "█" => "abcd", "▘" => "a", "▝" => "b", "▖" => "c", "▗" => "d", "▀" => "ab", "▄" => "cd",
-                "▌" => "ac", "▐" => "bd", "▚" => "ad", "▞" => "bc", "▛" => "abc", "▜" => "abd", "▙" => "acd",
-                "▟" => "bcd", _ => ""
-            };
-            return lit.Contains((right, bottom) switch
-            {
-                (false, false) => 'a', (true, false) => 'b', (false, true) => 'c', _ => 'd'
-            });
         }
     }
 }
