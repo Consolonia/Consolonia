@@ -1243,6 +1243,21 @@ namespace Consolonia.Core.Tests.WithLifetimeFixture
             }
         };
 
+        [TestCase(LineStyle.SingleLine, '─', '│')]
+        [TestCase(LineStyle.DoubleLine, '═', '║')]
+        [TestCase(LineStyle.Bold, '█', '█')]
+        [TestCase(LineStyle.Edge, '─', '│')]
+        [TestCase(LineStyle.EdgeWide, '─', '│')]
+        public void DrawLineUsesLineStyle(LineStyle lineStyle, char horizontal, char vertical)
+        {
+            var pen = new Pen(new LineBrush { Brush = Brushes.Red, LineStyle = lineStyle });
+            _dc.DrawLine(pen, new Point(1, 0), new Point(4, 0));
+            _dc.DrawLine(pen, new Point(0, 1), new Point(0, 4));
+
+            Assert.AreEqual(horizontal, _buffer[2, 0].Foreground.Symbol.Character);
+            Assert.AreEqual(vertical, _buffer[0, 2].Foreground.Symbol.Character);
+        }
+
         [TestCase(4, 0, 5, 1)]
         [TestCase(0, 4, 1, 5)]
         public void LineRenderBoundsCoverItsCells(int endX, int endY, int width, int height)

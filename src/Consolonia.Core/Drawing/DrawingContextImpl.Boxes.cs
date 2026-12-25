@@ -497,8 +497,12 @@ namespace Consolonia.Core.Drawing
                 RectangleLinePosition.Right => lineStyles.Right,
                 RectangleLinePosition.Bottom => lineStyles.Bottom,
                 RectangleLinePosition.Left => lineStyles.Left,
-                _ => LineStyle.SingleLine
+                _ => line.Vertical ? lineStyles.Left : lineStyles.Top
             };
+
+            // edge characters depend on the side of the box, which a standalone line does not have
+            if (linePosition == RectangleLinePosition.Unknown && lineStyle is LineStyle.Edge or LineStyle.EdgeWide)
+                lineStyle = LineStyle.SingleLine;
 
             DrawStyledLine(line, linePosition, lineStyle, lineBrush, CurrentClip);
         }

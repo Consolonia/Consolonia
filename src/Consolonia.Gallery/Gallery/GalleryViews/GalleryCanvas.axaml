@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:console="https://github.com/consolonia"
              mc:Ignorable="d"
              x:Class="Consolonia.Gallery.Gallery.GalleryViews.GalleryCanvas">
     <Grid RowDefinitions="Auto Auto *">
@@ -72,8 +73,12 @@
                           StrokeThickness="1" />
                     <Line StartPoint="2,5"
                           EndPoint="7,5"
-                          Stroke="Red"
-                          StrokeThickness="1" />
+                          StrokeThickness="1">
+                        <Line.Stroke>
+                            <console:LineBrush LineStyle="DoubleLine"
+                                               Brush="Red" />
+                        </Line.Stroke>
+                    </Line>
                     <Line StartPoint="4,3"
                           EndPoint="4,7"
                           Stroke="Red"
