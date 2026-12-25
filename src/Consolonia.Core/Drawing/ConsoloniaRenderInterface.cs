@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Avalonia;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
@@ -46,11 +47,22 @@ namespace Consolonia.Core.Drawing
 
         public IGeometryImpl CreateGeometryGroup(FillRule fillRule, IReadOnlyList<IGeometryImpl> children)
         {
-            throw new NotImplementedException();
+            return _fallback != null
+                ? new PixelGeometry(_fallback.CreateGeometryGroup(fillRule,
+                    children.Select(child => PixelGeometry.ToFallback(child, _fallback)).ToArray()))
+                : throw new NotImplementedException();
         }
 
         public IGeometryImpl CreateCombinedGeometry(GeometryCombineMode combineMode, IGeometryImpl g1, IGeometryImpl g2)
         {
+            IGeometryImpl pixels = _fallback?.CreateCombinedGeometry(combineMode,
+                PixelGeometry.ToFallback(g1, _fallback), PixelGeometry.ToFallback(g2, _fallback));
+
+            if (pixels != null && (combineMode != GeometryCombineMode.Exclude ||
+                                   g1 is not StreamGeometryImpl { IsBox: true } ||
+                                   g2 is not StreamGeometryImpl { IsBox: true }))
+                return new PixelGeometry(pixels);
+
             // this is handcrafted to only combine single thickness line strokes for borders.
             // This needs to be much more robust to handle general cases.
 
@@ -60,7 +72,7 @@ namespace Consolonia.Core.Drawing
             if (g1 is not StreamGeometryImpl stream1 || g2 is not StreamGeometryImpl stream2)
                 throw new ArgumentException("Only StreamGeometryImpl is supported");
 
-            IStreamGeometryImpl newGeometry = CreateStreamGeometry();
+            var newGeometry = new StreamGeometryImpl(pixels);
             using IStreamGeometryContextImpl ctx = newGeometry.Open();
             // Resharper disable UnusedVariable
             bool hasLeftStroke = stream2.Bounds.X.IsNearlyEqual(1);

@@ -15,11 +15,13 @@ namespace Consolonia.Core.Drawing
         private readonly IPlatformRenderInterface _renderInterface;
         private readonly Vector _cellPixels;
 
-        public PixelLayer(IPlatformRenderInterface renderInterface, PixelSize sizeInCells, PixelSize cellPixels)
+        public PixelLayer(IPlatformRenderInterface renderInterface, PixelSize sizeInCells, PixelSize cellPixels,
+            Vector scaling)
         {
             _renderInterface = renderInterface;
             _cellPixels = new Vector(cellPixels.Width, cellPixels.Height);
             PixelSize = sizeInCells;
+            Dpi = scaling * 96;
             Bitmap = renderInterface.CreateRenderTargetBitmap(
                 new PixelSize(sizeInCells.Width * cellPixels.Width, sizeInCells.Height * cellPixels.Height),
                 new Vector(96, 96));
@@ -29,7 +31,7 @@ namespace Consolonia.Core.Drawing
 
         public PixelSize PixelSize { get; }
 
-        public Vector Dpi => Bitmap.Dpi;
+        public Vector Dpi { get; }
 
         public int Version { get; private set; } = 1;
 

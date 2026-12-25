@@ -22,20 +22,25 @@ namespace Consolonia.Core.Drawing
 
         private Rect _bounds;
 
-        public StreamGeometryImpl(IStreamGeometryImpl pixels = null)
+        public StreamGeometryImpl(IGeometryImpl pixels = null)
         {
             Pixels = pixels;
         }
 
         /// <summary>The same path in the fallback renderer, for drawing in a <see cref="PixelLayer" />.</summary>
-        public IStreamGeometryImpl Pixels { get; }
+        public IGeometryImpl Pixels { get; }
 
         /// <summary>The path has curves, which cannot be drawn with characters.</summary>
         public bool HasCurves { get; private set; }
 
         private bool HasDiagonals { get; set; }
 
-        private bool UsesPixelBounds => Pixels != null && (HasCurves || HasDiagonals);
+        private bool HasArcs { get; set; }
+
+        /// <summary>A border could be made of the path: four straight sides, maybe with rounded corners.</summary>
+        public bool IsBox => !HasCurves && !HasDiagonals && _strokes.Count == 4;
+
+        private bool UsesPixelBounds => Pixels != null && (HasCurves || HasDiagonals || (HasArcs && !IsBox));
 
         public Rect Bounds
         {
@@ -48,8 +53,8 @@ namespace Consolonia.Core.Drawing
 
         public IStreamGeometryImpl Clone()
         {
-            var cloneGeometry = new StreamGeometryImpl(Pixels?.Clone())
-                { HasCurves = HasCurves, HasDiagonals = HasDiagonals };
+            var cloneGeometry = new StreamGeometryImpl((Pixels as IStreamGeometryImpl)?.Clone() ?? Pixels)
+                { HasCurves = HasCurves, HasDiagonals = HasDiagonals, HasArcs = HasArcs };
             foreach (Line cloneLine in _strokes.Select(l => new Line(l.PStart, l.PEnd, this, l.Transform)))
                 cloneGeometry._strokes.Add(cloneLine);
             foreach (Rectangle cloneRect in _fills.Select(r => new Rectangle(r.Rect, r, r.Transform)))
@@ -60,6 +65,9 @@ namespace Consolonia.Core.Drawing
 
         public bool FillContains(Point point)
         {
+            if (UsesPixelBounds)
+                return Pixels.FillContains(point);
+
             return _fills.Any(rect => rect.FillContains(point));
         }
 
@@ -74,8 +82,9 @@ namespace Consolonia.Core.Drawing
 
         public IGeometryImpl GetWidenedGeometry(IPen pen)
         {
-            // TODO
-            throw new NotImplementedException();
+            return Pixels != null
+                ? new PixelGeometry(Pixels.GetWidenedGeometry(pen))
+                : throw new NotImplementedException();
         }
 
         public IGeometryImpl Intersect(IGeometryImpl geometry)
@@ -90,29 +99,40 @@ namespace Consolonia.Core.Drawing
 
         public bool StrokeContains(IPen pen, Point point)
         {
+            if (UsesPixelBounds)
+                return Pixels.StrokeContains(pen, point);
+
             return _strokes.Any(line => line.StrokeContains(pen, point));
         }
 
         public bool TryGetPointAndTangentAtDistance(double distance, out Point point, out Point tangent)
         {
-            throw new NotImplementedException();
+            return Pixels?.TryGetPointAndTangentAtDistance(distance, out point, out tangent) ??
+                   throw new NotImplementedException();
         }
 
         public bool TryGetPointAtDistance(double distance, out Point point)
         {
-            throw new NotImplementedException();
+            return Pixels?.TryGetPointAtDistance(distance, out point) ?? throw new NotImplementedException();
         }
 
         public bool TryGetSegment(double startDistance, double stopDistance, bool startOnBeginFigure,
             [NotNullWhen(true)] out IGeometryImpl segmentGeometry)
         {
-            throw new NotImplementedException();
+            if (Pixels == null)
+                throw new NotImplementedException();
+
+            if (!Pixels.TryGetSegment(startDistance, stopDistance, startOnBeginFigure, out segmentGeometry))
+                return false;
+
+            segmentGeometry = new PixelGeometry(segmentGeometry);
+            return true;
         }
 
         public ITransformedGeometryImpl WithTransform(Matrix transform)
         {
             return Pixels != null
-                ? new PixelGeometry(Pixels.WithTransform(transform), this, transform)
+                ? new TransformedPixelGeometry(Pixels.WithTransform(transform), this, transform)
                 : throw new NotImplementedException();
         }
 
@@ -133,7 +153,7 @@ namespace Consolonia.Core.Drawing
             public StreamGeometryContextImpl(StreamGeometryImpl geometryImpl)
             {
                 _geometryImpl = geometryImpl;
-                _pixels = geometryImpl.Pixels?.Open();
+                _pixels = (geometryImpl.Pixels as IStreamGeometryImpl)?.Open();
             }
 
             /// <inheritdoc />
@@ -147,6 +167,7 @@ namespace Consolonia.Core.Drawing
             public void ArcTo(Point point, Size size, double rotationAngle, bool isLargeArc,
                 SweepDirection sweepDirection, bool isStroked)
             {
+                _geometryImpl.HasArcs = true;
                 _pixels?.ArcTo(point, size, rotationAngle, isLargeArc, sweepDirection, isStroked);
                 _lastPoint = point;
             }

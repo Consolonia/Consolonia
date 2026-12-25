@@ -98,7 +98,7 @@
                         Grid.RowSpan="10"
                         Margin="2,0,0,0"
                         HorizontalAlignment="Left"
-                        Width="64"
+                        Width="82"
                         Height="10"
                         ClipToBounds="True">
                     <Line StartPoint="1,1"
@@ -126,6 +126,15 @@
                           Canvas.Top="5"
                           Data="M 0,0 c 0,0 6.2,0 6.2,-3.1 c 0,0 6.2,0 6.2,3.1 h -6.2 v 3.1 l -6.2,-3.1 Z"
                           Fill="Orange" />
+                    <!-- Cells are twice as tall as wide: rotating in square units keeps the picture from skewing. -->
+                    <Image Canvas.Left="66"
+                           Canvas.Top="1.5"
+                           Width="14"
+                           Height="7"
+                           Stretch="Fill"
+                           Source="/Resources/happy.png"
+                           Clip="M 7,0 L 14,3.5 7,7 0,3.5 Z"
+                           RenderTransform="scaleY(2) rotate(30deg) scaleY(0.5)" />
                 </Canvas>
                 <TextBlock Grid.Row="1"
                            Grid.Column="2"

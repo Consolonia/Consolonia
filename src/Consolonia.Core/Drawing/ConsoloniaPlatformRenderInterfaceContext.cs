@@ -31,7 +31,7 @@ namespace Consolonia.Core.Drawing
             return new RenderTarget(surfaceArray);
         }
 
-        public IDrawingContextLayerImpl CreateOffscreenRenderTarget(PixelSize pixelSize, Vector dpi,
+        public IDrawingContextLayerImpl CreateOffscreenRenderTarget(PixelSize pixelSize, Vector scaling,
             bool mono)
         {
             if (fallback == null)
@@ -39,7 +39,8 @@ namespace Consolonia.Core.Drawing
                     "BitmapCache needs a renderer that draws pixels. Call UseSkia() before UseConsolonia().");
 
             var console = AvaloniaLocator.Current.GetRequiredService<IConsoleOutput>();
-            return new PixelLayer(fallback, pixelSize, new PixelSize(console.CellPixelWidth, console.CellPixelHeight));
+            return new PixelLayer(fallback, pixelSize, new PixelSize(console.CellPixelWidth, console.CellPixelHeight),
+                scaling);
         }
 
         public bool IsLost => false;

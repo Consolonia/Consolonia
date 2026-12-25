@@ -9,14 +9,24 @@ namespace Consolonia.Core.Drawing
     ///     A geometry of the fallback renderer. It has no equivalent in characters, so it is only drawn inside
     ///     a <see cref="PixelLayer" />.
     /// </summary>
-    internal class PixelGeometry(IGeometryImpl inner, IGeometryImpl source = null, Matrix transform = default)
-        : ITransformedGeometryImpl
+    internal class PixelGeometry(IGeometryImpl inner) : IGeometryImpl
     {
         public IGeometryImpl Inner { get; } = inner;
 
-        public IGeometryImpl SourceGeometry { get; } = source;
-
-        public Matrix Transform { get; } = transform;
+        /// <summary>
+        ///     Returns <paramref name="geometry" /> as a geometry of the fallback renderer, or null if it has none.
+        /// </summary>
+        public static IGeometryImpl ToFallback(IGeometryImpl geometry, IPlatformRenderInterface fallback)
+        {
+            return geometry switch
+            {
+                PixelGeometry pixels => pixels.Inner,
+                StreamGeometryImpl stream => stream.Pixels,
+                Line line => fallback.CreateLineGeometry(line.From, line.To),
+                Rectangle rectangle => fallback.CreateRectangleGeometry(rectangle.Rect),
+                _ => null
+            };
+        }
 
         public Rect Bounds => Inner.Bounds;
 
@@ -49,7 +59,7 @@ namespace Consolonia.Core.Drawing
 
         public ITransformedGeometryImpl WithTransform(Matrix transform)
         {
-            return new PixelGeometry(Inner.WithTransform(transform), this, transform);
+            return new TransformedPixelGeometry(Inner.WithTransform(transform), this, transform);
         }
 
         public bool TryGetPointAtDistance(double distance, out Point point)
@@ -71,5 +81,13 @@ namespace Consolonia.Core.Drawing
             segmentGeometry = new PixelGeometry(segmentGeometry);
             return true;
         }
+    }
+
+    internal sealed class TransformedPixelGeometry(IGeometryImpl inner, IGeometryImpl source, Matrix transform)
+        : PixelGeometry(inner), ITransformedGeometryImpl
+    {
+        public IGeometryImpl SourceGeometry { get; } = source;
+
+        public Matrix Transform { get; } = transform;
     }
 }

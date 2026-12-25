@@ -20,7 +20,7 @@ namespace Consolonia.Gallery.Tests
     {
         private readonly bool _pixelImages;
 
-        public BitmapCanvasTests(bool pixelImages) : base(new PixelBufferSize(120, 40))
+        public BitmapCanvasTests(bool pixelImages) : base(new PixelBufferSize(130, 40))
         {
             _pixelImages = pixelImages;
             Args[1] = "Canvas";
@@ -59,10 +59,11 @@ namespace Consolonia.Gallery.Tests
             Assert.Multiple(() =>
             {
                 AssertColor(0.5, 5, Colors.LightBlue, "background");
-                if (_pixelImages) // block characters blend a thin line with the background
+                if (_pixelImages) // block characters blend thin lines and edges with the background
                 {
                     AssertColor(6, 5, Colors.Red, "crossing of the lines");
                     AssertColor(3.5, 7, Colors.Red, "diagonal line");
+                    AssertColor(78.8, 4.2, Colors.LightBlue, "part of the image that is clipped");
                 }
 
                 AssertColor(20, 5, Colors.Teal, "ellipse");

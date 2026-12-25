@@ -141,7 +141,8 @@ namespace Consolonia.Core.Drawing
             }
 
             // ReSharper disable once PatternIsRedundant todo: fix
-            return new Line(p1, x is 0 or 0d, (int)(x is 0 or 0d ? y : x)) { From = from, To = to };
+            bool vertical = x is 0 or 0d;
+            return new Line(p1, vertical, (int)(vertical ? y : x)) { From = from, To = to };
         }
     }
 }
