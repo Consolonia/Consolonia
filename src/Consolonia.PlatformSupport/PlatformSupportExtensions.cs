@@ -67,7 +67,7 @@ namespace Consolonia
         /// </remarks>
         public static AppBuilder UseAutoDetectClipboard(this AppBuilder builder)
         {
-            IClipboardImpl clipboardImpl = null;
+            IClipboardImpl clipboardImpl;
 
             if (OperatingSystem.IsWindows())
             {
