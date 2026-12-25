@@ -226,10 +226,8 @@ namespace Consolonia.Controls.Brushes
                 return new ImmutableTransform(
                     TransformOperations.Interpolate(oldTransformOperations, newTransformOperations, progress).Value);
 
-            if (oldTransform is not null)
-                return new ImmutableTransform(oldTransform.Value);
-
-            return null;
+            ITransform transform = progress >= 0.5 ? newTransform : oldTransform;
+            return transform is null ? null : new ImmutableTransform(transform.Value);
         }
 
         private static byte Lerp(byte from, byte to, double progress)
