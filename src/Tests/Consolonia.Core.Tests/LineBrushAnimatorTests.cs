@@ -5,6 +5,7 @@ using Avalonia;
 using Avalonia.Animation;
 using Avalonia.Controls;
 using Avalonia.Media;
+using Avalonia.Media.Transformation;
 using Avalonia.Styling;
 using Consolonia.Controls.Brushes;
 using NUnit.Framework;
@@ -73,6 +74,37 @@ namespace Consolonia.Core.Tests
             var result = (LineBrush)new LineBrushAnimator().Interpolate(0.5, from, to);
 
             Assert.AreEqual(Color.FromRgb(128, 128, 128), ((ISolidColorBrush)result.Brush).Color);
+        }
+
+        [TestCase(true, false)]
+        [TestCase(false, true)]
+        [TestCase(true, true)]
+        public void TransformReachesKeyframeEndpointsWhenItCannotBeInterpolated(bool hasOld, bool hasNew)
+        {
+            ITransform oldTransform = hasOld ? new ScaleTransform(2, 3) : null;
+            ITransform newTransform = hasNew ? new RotateTransform(90) : null;
+            var from = new LineBrush { Brush = new SolidColorBrush(Colors.Black) { Transform = oldTransform } };
+            var to = new LineBrush { Brush = new SolidColorBrush(Colors.White) { Transform = newTransform } };
+            var animator = new LineBrushAnimator();
+
+            ITransform start = ((LineBrush)animator.Interpolate(0, from, to)).Brush.Transform;
+            ITransform end = ((LineBrush)animator.Interpolate(1, from, to)).Brush.Transform;
+
+            Assert.AreEqual(oldTransform?.Value, start?.Value);
+            Assert.AreEqual(newTransform?.Value, end?.Value);
+        }
+
+        [Test]
+        public void InterpolatesTransformOperations()
+        {
+            TransformOperations oldTransform = TransformOperations.Parse("translate(0px)");
+            TransformOperations newTransform = TransformOperations.Parse("translate(10px)");
+            var from = new LineBrush { Brush = new SolidColorBrush(Colors.Black) { Transform = oldTransform } };
+            var to = new LineBrush { Brush = new SolidColorBrush(Colors.White) { Transform = newTransform } };
+
+            var result = (LineBrush)new LineBrushAnimator().Interpolate(0.5, from, to);
+
+            Assert.AreEqual(5, result.Brush.Transform.Value.M31, 1e-6);
         }
 
         [Test]
