@@ -123,17 +123,61 @@ namespace Consolonia.Gallery.Tests
             }
         }
 
+        [Test]
+        public async Task CheckMarkIsNotCutOff()
+        {
+            if (!_pixelImages)
+                Assert.Ignore("Without an image protocol text is not drawn as pixels.");
+
+            await UITest.KeyInput(Key.Tab);
+            await UITest.KeyInput(18, Key.Right);
+            await UITest.WaitRendered();
+            PixelPoint tile = FindLabel("CheckBox") + new PixelVector(0, 1);
+            byte[] isChecked = GetTile();
+
+            CheckBox checkBox = null;
+            await Dispatcher.UIThread.InvokeAsync(() =>
+            {
+                var window = ((IClassicDesktopStyleApplicationLifetime)Application.Current!.ApplicationLifetime)!
+                    .MainWindow;
+                checkBox = window.GetVisualDescendants().OfType<CheckBox>()
+                    .Single(candidate => candidate.Content is "Check");
+                checkBox.IsChecked = false;
+            });
+            await UITest.WaitRendered();
+            byte[] isUnchecked = GetTile();
+            Assert.That(isUnchecked, Is.Not.EqualTo(isChecked));
+
+            // A full redraw shows whether the change alone left something behind.
+            await Dispatcher.UIThread.InvokeAsync(() => checkBox.GetVisualParent()!.IsVisible = false);
+            await UITest.WaitRendered();
+            await Dispatcher.UIThread.InvokeAsync(() => checkBox.GetVisualParent()!.IsVisible = true);
+            await UITest.WaitRendered();
+            Assert.That(GetTile(), Is.EqualTo(isUnchecked));
+            return;
+
+            byte[] GetTile()
+            {
+                using SKBitmap screen = TakeScreenshot("Shapes-check");
+                using var part = new SKBitmap();
+                screen.ExtractSubset(part, SKRectI.Create(tile.X * 8, tile.Y * 16, 16 * 8, 7 * 16));
+                using SKBitmap copy = part.Copy();
+                return copy.Bytes;
+            }
+        }
+
         /// <summary>The start of a tile's label, which has two spaces or the edge of the page before it.</summary>
         private PixelPoint FindLabel(string label)
         {
+            const int pageLeft = 25;
             PixelBuffer buffer = UITest.PixelBuffer;
             for (ushort y = 0; y < buffer.Height; y++)
             {
-                string row = string.Concat(Enumerable.Range(0, buffer.Width).Select(x =>
+                string row = "  " + string.Concat(Enumerable.Range(pageLeft, buffer.Width - pageLeft).Select(x =>
                     buffer[(ushort)x, y].Foreground.Symbol.GetText() is { Length: 1 } text ? text : " "));
-                int x = row.IndexOf($"  {label}  ", 25, StringComparison.Ordinal);
+                int x = row.IndexOf($"  {label}  ", StringComparison.Ordinal);
                 if (x >= 0)
-                    return new PixelPoint(x + 2, y);
+                    return new PixelPoint(pageLeft + x, y);
             }
 
             throw new AssertionException($"There is no tile '{label}'.");

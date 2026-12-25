@@ -104,7 +104,8 @@ namespace Consolonia.Core.Drawing
                 return false;
 
             return glyphRun.GlyphInfos.Count == 0 ||
-                   TryDrawAsPixels(glyphRun.Bounds, context => context.DrawGlyphRun(foreground, glyphRun));
+                   TryDrawAsPixels(glyphRun.Bounds.Inflate(new Thickness(0, 0, 1, 0)),
+                       context => context.DrawGlyphRun(foreground, glyphRun));
         }
 
         private bool TryDrawBitmapAsPixels(IBitmapImpl source, double opacity, Rect sourceRect, Rect destRect)

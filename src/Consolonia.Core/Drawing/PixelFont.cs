@@ -28,37 +28,56 @@ namespace Consolonia.Core.Drawing
             Vector cellPixels)
         {
             double x = 0;
-            foreach (GlyphInfo info in run.GlyphInfos)
+            for (int i = 0; i < run.GlyphInfos.Count; i++)
             {
+                GlyphInfo info = run.GlyphInfos[i];
                 double width = info.GlyphAdvance * cellPixels.X;
-                DrawText(context, foreground, console.GetGlyphText(info.GlyphIndex), console, x, width, cellPixels);
+                bool isBlankAfter = i == run.GlyphInfos.Count - 1 ||
+                                    string.IsNullOrWhiteSpace(
+                                        console.GetGlyphText(run.GlyphInfos[i + 1].GlyphIndex));
+                DrawText(context, foreground, console.GetGlyphText(info.GlyphIndex), console.Weight, console.Style, x,
+                    width, isBlankAfter ? width + cellPixels.X : width, cellPixels);
                 x += width;
             }
         }
 
-        private void DrawText(IDrawingContextImpl context, IBrush foreground, string text, ConsoleTypeface console,
-            double x, double width, Vector cellPixels)
+        private void DrawText(IDrawingContextImpl context, IBrush foreground, string text, FontWeight weight,
+            FontStyle style, double x, double width, double maxWidth, Vector cellPixels)
         {
             if (string.IsNullOrWhiteSpace(text))
                 return;
 
             int codePoint = char.ConvertToUtf32(text, 0);
-            GlyphTypeface font = _byCodePoint.GetOrAdd((codePoint, console.Weight, console.Style), FindFont);
+            GlyphTypeface font = _byCodePoint.GetOrAdd((codePoint, weight, style), FindFont);
             if (font == null || !font.CharacterToGlyphMap.TryGetGlyph(codePoint, out ushort glyph))
                 return;
 
-            FontMetrics metrics = font.Metrics;
+            (double emSize, double baseline) = GetSize(_fonts[(weight, style)] ?? font, cellPixels);
             font.TryGetHorizontalGlyphAdvance(glyph, out ushort advance);
+            double glyphWidth = advance * emSize / font.Metrics.DesignEmHeight;
+            // A symbol from another font can be wider than its cell. Like in a terminal, it runs into a blank cell.
+            if (glyphWidth > maxWidth)
+            {
+                emSize *= maxWidth / glyphWidth;
+                glyphWidth = maxWidth;
+            }
+
+            var origin = new Point(x + double.Max(0, (width - glyphWidth) / 2), baseline);
+            using IGlyphRunImpl glyphRun = renderInterface.CreateGlyphRun(font, emSize,
+                [new GlyphInfo(glyph, 0, glyphWidth)], origin);
+            context.DrawGlyphRun(foreground, glyphRun);
+        }
+
+        /// <summary>The size at which the letters of a monospace font fill a cell, and where their baseline is.</summary>
+        private static (double EmSize, double Baseline) GetSize(GlyphTypeface font, Vector cellPixels)
+        {
+            FontMetrics metrics = font.Metrics;
             double height = metrics.Descent - metrics.Ascent;
             double scale = cellPixels.Y / height;
-            if (advance > 0)
-                scale = double.Min(scale, width / advance);
-
-            var origin = new Point(x + (width - advance * scale) / 2,
-                (cellPixels.Y - height * scale) / 2 - metrics.Ascent * scale);
-            using IGlyphRunImpl glyphRun = renderInterface.CreateGlyphRun(font, scale * metrics.DesignEmHeight,
-                [new GlyphInfo(glyph, 0, advance * scale)], origin);
-            context.DrawGlyphRun(foreground, glyphRun);
+            if (font.CharacterToGlyphMap.TryGetGlyph('0', out ushort digit) &&
+                font.TryGetHorizontalGlyphAdvance(digit, out ushort advance) && advance > 0)
+                scale = double.Min(scale, cellPixels.X / advance);
+            return (scale * metrics.DesignEmHeight, (cellPixels.Y - height * scale) / 2 - metrics.Ascent * scale);
         }
 
         private GlyphTypeface FindFont((int CodePoint, FontWeight Weight, FontStyle Style) key)
