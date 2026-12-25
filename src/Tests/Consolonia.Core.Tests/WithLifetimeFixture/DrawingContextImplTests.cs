@@ -1251,6 +1251,86 @@ namespace Consolonia.Core.Tests.WithLifetimeFixture
             Assert.AreEqual(expected.Trim(), text.Trim());
         }
 
+        [Test]
+        public void DrawRoundedRectangle()
+        {
+            DrawRounded(Brushes.Blue, new Pen(Brushes.Red), new Rect(0.5, 0.5, 3, 2), new CornerRadius(1));
+
+            AssertRows("╭──╮", "│  │", "╰──╯");
+            Assert.AreEqual(Colors.Red, _buffer[0, 0].Foreground.Color);
+            Assert.AreEqual(Colors.Blue, _buffer[0, 0].Background.Color);
+        }
+
+        [Test]
+        public void DrawRoundedRectangleTwiceStaysRounded()
+        {
+            for (int i = 0; i < 2; i++)
+                DrawRounded(null, new Pen(Brushes.Red), new Rect(0.5, 0.5, 3, 2), new CornerRadius(1));
+
+            AssertRows("╭──╮", "│  │", "╰──╯");
+        }
+
+        [Test]
+        public void DrawRectangleWithIndividuallyRoundedCorners()
+        {
+            DrawRounded(null, new Pen(Brushes.Red), new Rect(0.5, 0.5, 3, 2), new CornerRadius(1, 0, 1, 0));
+
+            AssertRows("╭──┐", "│  │", "└──╯");
+        }
+
+        [TestCase(LineStyle.DoubleLine, "╔══╗")]
+        [TestCase(LineStyle.Bold, "████")]
+        [TestCase(LineStyle.EdgeWide, "▗▄▄▖")]
+        public void DrawRoundedRectangleWithOtherLineStylesIsSquare(LineStyle lineStyle, string firstRow)
+        {
+            var pen = new Pen(new LineBrush { Brush = Brushes.Red, LineStyle = lineStyle });
+            DrawRounded(null, pen, new Rect(0.5, 0.5, 3, 2), new CornerRadius(1));
+
+            AssertRows(firstRow);
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void LineThroughRoundedCornerMakesItSquare(bool lineFirst)
+        {
+            var pen = new Pen(Brushes.Red);
+            if (lineFirst) DrawLines();
+            DrawRounded(null, pen, new Rect(0.5, 0.5, 3, 2), new CornerRadius(1));
+            if (!lineFirst) DrawLines();
+
+            // top right is continued to the right, bottom left is continued down
+            AssertRows("╭──┬─", "│  │", "├──╯", "│");
+            return;
+
+            void DrawLines()
+            {
+                _dc.DrawLine(pen, new Point(3.5, 0.5), new Point(4.5, 0.5));
+                _dc.DrawLine(pen, new Point(0.5, 2.5), new Point(0.5, 3.5));
+            }
+        }
+
+        [Test]
+        public void AdjacentRoundedRectanglesShareSquareJunctions()
+        {
+            var pen = new Pen(Brushes.Red);
+            DrawRounded(null, pen, new Rect(0.5, 0.5, 3, 2), new CornerRadius(1));
+            DrawRounded(null, pen, new Rect(3.5, 0.5, 3, 2), new CornerRadius(1));
+
+            AssertRows("╭──┬──╮", "│  │  │", "╰──┴──╯");
+        }
+
+        private void DrawRounded(IBrush brush, IPen pen, Rect rect, CornerRadius radius)
+        {
+            _dc.DrawRectangle(brush, pen, new RoundedRect(rect, radius));
+        }
+
+        private void AssertRows(params string[] rows)
+        {
+            string[] actual = _buffer.PrintBuffer().Split('\n').Take(rows.Length).Select(row => row.TrimEnd())
+                .ToArray();
+            CollectionAssert.AreEqual(rows, actual);
+        }
+
         internal static PixelBufferCoordinate SetOrigin(DrawingContextImpl dc, ushort x, ushort y)
         {
             dc.Transform = new Matrix(1, 0, 0, 1, x, y);

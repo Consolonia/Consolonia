@@ -53,6 +53,18 @@ namespace Consolonia.Core.Drawing
             ['▗', '▖', '▘', '▝']
         ];
 
+        /// <summary>
+        ///     What happens in the cell where a line ends.
+        /// </summary>
+        private enum LineEnd
+        {
+            Corner,
+            RoundedCorner,
+
+            // the adjoining side of a partial border is missing
+            Open
+        }
+
         public void DrawLine(IPen pen, Point p1, Point p2)
         {
             DrawLineInternal(pen, Line.CreateMyLine(p1, p2));
@@ -69,6 +81,12 @@ namespace Consolonia.Core.Drawing
                 case Line myLine:
                     DrawLineInternal(pen, myLine);
                     break;
+                case StreamGeometryImpl { Border: { } border }:
+                    // Avalonia fills the frame of a non-uniform border with the border brush instead of stroking it.
+                    IBrush frameBrush = brush ?? pen?.Brush;
+                    if (frameBrush is { Opacity: > 0 })
+                        DrawBorder(frameBrush, pen, border);
+                    break;
                 case StreamGeometryImpl streamGeometry:
                 {
                     // if we have fills to do and a brush with opacity
@@ -77,7 +95,8 @@ namespace Consolonia.Core.Drawing
                         streamGeometry.Fills.Count > 0)
                         foreach (Rectangle fill in streamGeometry.Fills)
                             // Investigate: Does the pen apply to rectangle or not?
-                            DrawRectangle(brush, null, new RoundedRect(fill.Rect));
+                            DrawRectangle(brush, null,
+                                new RoundedRect(streamGeometry.HasArcs ? CoverCells(fill.Rect) : fill.Rect));
 
                     // if we have strokes to draw, and a valid pen 
                     if (pen != null &&
@@ -111,7 +130,8 @@ namespace Consolonia.Core.Drawing
         }
 
         /// <summary>
-        ///     Draw a rectangle, rounded rectangles are not supported and will be drawn as normal rectangles.
+        ///     Draw a rectangle. Rounded corners are only visible where two <see cref="LineStyle.SingleLine" /> edges meet;
+        ///     fills and other line styles have square corners.
         /// </summary>
         /// <remarks>
         ///     NOTE: Rect in avalonia has interesting semantics
@@ -129,11 +149,8 @@ namespace Consolonia.Core.Drawing
         {
             if (roundedRect.Rect.IsEmpty()) return;
 
-            if (roundedRect.IsRounded)
-                ConsoloniaPlatform.RaiseNotSupported(NotSupportedRequestCode.DrawingRoundedOrNonUniformRectandle, this,
-                    brush, pen, roundedRect, boxShadows);
-
             Rect rect = roundedRect.Rect;
+            var corners = RoundedCorners.From(roundedRect);
             if (pen != null && brush != null)
             {
                 // This is one of those places where Avalonia/Consolonia don't align well due to character nature of consolonia.
@@ -150,17 +167,29 @@ namespace Consolonia.Core.Drawing
                     // increase fill so that it includes the border pen.
                     DrawRectangleInternal(brush, null,
                         new Rect(rect.Position, new Size(rect.Size.Width + 1, rect.Size.Height + 1)));
-                DrawRectangleInternal(null, pen, rect, boxShadows);
+                DrawRectangleInternal(null, pen, rect, corners, boxShadows);
             }
             else
             {
                 // just draw the brush or pen 
-                DrawRectangleInternal(brush, pen, rect, boxShadows);
+                DrawRectangleInternal(brush, pen, rect, corners, boxShadows);
             }
         }
 
 
-        private void DrawRectangleInternal(IBrush brush, IPen pen, Rect rect, BoxShadows boxShadows = new())
+        /// <summary>
+        ///     Expands a rectangle to every cell it touches. Avalonia ends the background of a non-uniform border
+        ///     halfway through the border cells, and those cells must be filled too.
+        /// </summary>
+        private static Rect CoverCells(Rect rect)
+        {
+            return new Rect(
+                new Point(Math.Floor(rect.Left), Math.Floor(rect.Top)),
+                new Point(Math.Ceiling(rect.Right), Math.Ceiling(rect.Bottom)));
+        }
+
+        private void DrawRectangleInternal(IBrush brush, IPen pen, Rect rect, RoundedCorners corners = default,
+            BoxShadows boxShadows = new())
         {
             if (brush == null && pen == null) return; //this is simple Panel for example
 
@@ -210,19 +239,73 @@ namespace Consolonia.Core.Drawing
                 or { Brush: null }
                 or { Brush: LineBrush { Snapshot.Brush: null } }) return;
 
-            // The four edges share one gradient that spans the whole rectangle, so pass the rectangle bounds
-            // as the gradient bounds rather than letting each edge sample its own (1-cell-thick) extent.
-            var borderBounds = rectangleRect.ToPixelRect();
+            DrawBorder(pen.Brush, pen, new BorderShape(rect, BorderSides.All, corners));
+        }
 
-            // NOTE: Line takes in untransformed Point, not PixelPoint and will be transformed inside DrawLineInternal
-            DrawLineInternal(pen, new Line(rect.TopLeft, /*vertical: */ false, (int)rect.Width),
-                RectangleLinePosition.Top, borderBounds);
-            DrawLineInternal(pen, new Line(rect.BottomLeft, /*vertical: */ false, (int)rect.Width),
-                RectangleLinePosition.Bottom, borderBounds);
-            DrawLineInternal(pen, new Line(rect.TopLeft, /*vertical: */ true, (int)rect.Height),
-                RectangleLinePosition.Left, borderBounds);
-            DrawLineInternal(pen, new Line(rect.TopRight, /*vertical: */ true, (int)rect.Height),
-                RectangleLinePosition.Right, borderBounds);
+        private void DrawBorder(IBrush borderBrush, IPen pen, BorderShape border)
+        {
+            IBrush brush = ExtractBrushOrNullWithPlatformCheck(borderBrush, pen, out LineStyles lineStyles);
+            if (brush == null)
+                return;
+
+            (Rect rect, BorderSides sides, RoundedCorners corners) = border;
+
+            // The edges share one gradient that spans the whole rectangle, so pass the rectangle bounds
+            // as the gradient bounds rather than letting each edge sample its own (1-cell-thick) extent.
+            var bounds = rect.TransformToAABB(Transform).ToPixelRect();
+
+            Line top = TransformLineInternal(new Line(rect.TopLeft, false, (int)rect.Width));
+            Line bottom = TransformLineInternal(new Line(rect.BottomLeft, false, (int)rect.Width));
+            Line left = TransformLineInternal(new Line(rect.TopLeft, true, (int)rect.Height));
+            Line right = TransformLineInternal(new Line(rect.TopRight, true, (int)rect.Height));
+
+            bool hasRoom = top.Length > 0 && left.Length > 0;
+            LineEnd topLeft = GetLineEnd(corners.TopLeft, sides.Top, sides.Left, lineStyles.Top, lineStyles.Left);
+            LineEnd topRight = GetLineEnd(corners.TopRight, sides.Top, sides.Right, lineStyles.Top, lineStyles.Right);
+            LineEnd bottomRight = GetLineEnd(corners.BottomRight, sides.Bottom, sides.Right, lineStyles.Bottom,
+                lineStyles.Right);
+            LineEnd bottomLeft = GetLineEnd(corners.BottomLeft, sides.Bottom, sides.Left, lineStyles.Bottom,
+                lineStyles.Left);
+
+            if (sides.Top)
+                DrawStyledLine(top, RectangleLinePosition.Top, lineStyles.Top, brush, bounds, topLeft, topRight);
+            if (sides.Bottom)
+                DrawStyledLine(bottom, RectangleLinePosition.Bottom, lineStyles.Bottom, brush, bounds, bottomLeft,
+                    bottomRight);
+            if (sides.Left)
+                DrawStyledLine(left, RectangleLinePosition.Left, lineStyles.Left, brush, bounds, topLeft, bottomLeft);
+            if (sides.Right)
+                DrawStyledLine(right, RectangleLinePosition.Right, lineStyles.Right, brush, bounds, topRight,
+                    bottomRight);
+
+            DrawRoundedCorner(topLeft, top.PStart, BoxPattern.RoundedTopLeftPattern);
+            DrawRoundedCorner(topRight, top.PEnd, BoxPattern.RoundedTopRightPattern);
+            DrawRoundedCorner(bottomRight, bottom.PEnd, BoxPattern.RoundedBottomRightPattern);
+            DrawRoundedCorner(bottomLeft, bottom.PStart, BoxPattern.RoundedBottomLeftPattern);
+            return;
+
+            LineEnd GetLineEnd(bool rounded, bool hasHorizontal, bool hasVertical, LineStyle horizontalStyle,
+                LineStyle verticalStyle)
+            {
+                if (!hasHorizontal || !hasVertical)
+                    return LineEnd.Open;
+
+                // Unicode only has rounded corners for single lines
+                return rounded && hasRoom &&
+                       horizontalStyle == LineStyle.SingleLine && verticalStyle == LineStyle.SingleLine
+                    ? LineEnd.RoundedCorner
+                    : LineEnd.Corner;
+            }
+
+            void DrawRoundedCorner(LineEnd lineEnd, Point position, byte pattern)
+            {
+                if (lineEnd != LineEnd.RoundedCorner)
+                    return;
+
+                var head = position.ToPixelPoint();
+                var symbol = new Symbol(pattern);
+                DrawLineSymbolAndMoveHead(ref head, false, in symbol, brush, bounds, 1);
+            }
         }
 
         private static RectangleLinePosition[] InferStrokePositions(StreamGeometryImpl streamGeometry)
@@ -407,23 +490,16 @@ namespace Consolonia.Core.Drawing
         /// <param name="pen">pen</param>
         /// <param name="line">line</param>
         /// <param name="linePosition">The relative rectangle line position</param>
-        /// <param name="gradientBounds">
-        ///     The bounds a gradient brush is mapped onto. When <c>null</c> the current clip is used; rectangle
-        ///     borders pass the whole rectangle so that all four edges share a single gradient.
-        /// </param>
-        private void DrawLineInternal(IPen pen, Line line, RectangleLinePosition linePosition,
-            PixelRect? gradientBounds = null)
+        private void DrawLineInternal(IPen pen, Line line, RectangleLinePosition linePosition)
         {
             if (pen.Thickness == 0) return;
 
             line = TransformLineInternal(line);
 
             IBrush lineBrush =
-                ExtractBrushOrNullWithPlatformCheck(pen, out LineStyles lineStyles);
+                ExtractBrushOrNullWithPlatformCheck(pen.Brush, pen, out LineStyles lineStyles);
             if (lineBrush == null)
                 return;
-
-            PixelRect bounds = gradientBounds ?? CurrentClip;
 
             LineStyle lineStyle = linePosition switch
             {
@@ -434,27 +510,55 @@ namespace Consolonia.Core.Drawing
                 _ => LineStyle.SingleLine
             };
 
-            if (lineStyle is LineStyle.Edge or LineStyle.EdgeWide)
-                DrawEdgeLine(line, linePosition, lineStyle, lineBrush, bounds);
-            else
-                DrawBoxLine(line, lineStyle, lineBrush, bounds);
+            DrawStyledLine(line, linePosition, lineStyle, lineBrush, CurrentClip);
         }
 
-        private void DrawBoxLine(Line line, LineStyle lineStyle, IBrush brush, PixelRect gradientBounds)
+        private void DrawStyledLine(Line line, RectangleLinePosition linePosition, LineStyle lineStyle, IBrush brush,
+            PixelRect gradientBounds, LineEnd start = LineEnd.Corner, LineEnd end = LineEnd.Corner)
         {
-            if (line.Length == 0)
-                return;
+            if (lineStyle is LineStyle.Edge or LineStyle.EdgeWide)
+                DrawEdgeLine(line, linePosition, lineStyle, brush, gradientBounds, start, end);
+            else
+                DrawBoxLine(line, lineStyle, brush, gradientBounds, start, end);
+        }
 
+        private void DrawBoxLine(Line line, LineStyle lineStyle, IBrush brush, PixelRect gradientBounds,
+            LineEnd start, LineEnd end)
+        {
             var head = line.PStart.ToPixelPoint();
+            byte pattern = line.Vertical ? VerticalLinePattern : HorizontalLinePattern;
+            Symbol symbol;
 
-            byte pattern = line.Vertical ? VerticalStartPattern : HorizontalStartPattern;
-            var symbol = new Symbol(GetBoxPatternFromLineStyle(pattern, lineStyle));
-            DrawLineSymbolAndMoveHead(ref head, line.Vertical, in symbol, brush, gradientBounds, 1); //beginning
+            if (line.Length == 0)
+            {
+                // A lone side of a one cell border has no other side to show it.
+                if (start == LineEnd.Open && end == LineEnd.Open)
+                {
+                    symbol = new Symbol(GetBoxPatternFromLineStyle(pattern, lineStyle));
+                    DrawLineSymbolAndMoveHead(ref head, line.Vertical, in symbol, brush, gradientBounds, 1);
+                }
 
-            pattern = line.Vertical ? VerticalLinePattern : HorizontalLinePattern;
+                return;
+            }
+
+            // A rounded corner is drawn as one symbol by the caller: merging half lines into it would make it square.
+            if (start == LineEnd.RoundedCorner)
+            {
+                head = line.Vertical ? head.WithY(head.Y + 1) : head.WithX(head.X + 1);
+            }
+            else
+            {
+                byte startPattern = line.Vertical ? VerticalStartPattern : HorizontalStartPattern;
+                symbol = new Symbol(GetBoxPatternFromLineStyle(startPattern, lineStyle));
+                DrawLineSymbolAndMoveHead(ref head, line.Vertical, in symbol, brush, gradientBounds, 1);
+            }
+
             symbol = new Symbol(GetBoxPatternFromLineStyle(pattern, lineStyle));
             DrawLineSymbolAndMoveHead(ref head, line.Vertical, in symbol, brush, gradientBounds,
                 line.Length - 1); //line
+
+            if (end == LineEnd.RoundedCorner)
+                return;
 
             pattern = line.Vertical ? VerticalEndPattern : HorizontalEndPattern;
             symbol = new Symbol(GetBoxPatternFromLineStyle(pattern, lineStyle));
@@ -462,9 +566,9 @@ namespace Consolonia.Core.Drawing
         }
 
         private void DrawEdgeLine(Line line, RectangleLinePosition linePosition, LineStyle lineStyle, IBrush brush,
-            PixelRect gradientBounds)
+            PixelRect gradientBounds, LineEnd start, LineEnd end)
         {
-            if (line.Length == 0)
+            if (line.Length == 0 && (start != LineEnd.Open || end != LineEnd.Open))
                 return;
             Symbol startSymbol;
             Symbol middleSymbol;
@@ -497,9 +601,21 @@ namespace Consolonia.Core.Drawing
                     throw new NotImplementedException("This shouldn't happen");
             }
 
+            // Without an adjoining side there is no corner, so the edge continues to the end.
+            if (start == LineEnd.Open)
+                startSymbol = middleSymbol;
+            if (end == LineEnd.Open)
+                endSymbol = middleSymbol;
+
             var head = line.PStart.ToPixelPoint();
 
             int length = line.Length;
+            if (length == 0)
+            {
+                DrawLineSymbolAndMoveHead(ref head, line.Vertical, in middleSymbol, brush, gradientBounds, 1);
+                return;
+            }
+
             DrawLineSymbolAndMoveHead(ref head, line.Vertical, in startSymbol, brush, gradientBounds, 1);
             DrawLineSymbolAndMoveHead(ref head, line.Vertical, in middleSymbol, brush, gradientBounds, length - 1);
             DrawLineSymbolAndMoveHead(ref head, line.Vertical, in endSymbol, brush, gradientBounds, 1);
@@ -521,29 +637,22 @@ namespace Consolonia.Core.Drawing
         }
 
         /// <summary>
-        ///     Extract the painting brush from a pen, along with its line styles.
+        ///     Extract the painting brush from a line's brush, along with its line styles.
         /// </summary>
         /// <remarks>
         ///     The returned brush is the brush used to color the line cells. It may be a solid color brush or a
         ///     gradient brush; callers sample it per-cell via <see cref="BrushExtensions.ColorAt" />.
         /// </remarks>
-        /// <param name="pen"></param>
+        /// <param name="brush"></param>
+        /// <param name="pen">The pen to report when the brush is not supported, if there is one.</param>
         /// <param name="lineStyles"></param>
-        /// <returns>The painting brush, or <c>null</c> if the pen is not supported.</returns>
-        private static IBrush ExtractBrushOrNullWithPlatformCheck(IPen pen, out LineStyles lineStyles)
+        /// <returns>The painting brush, or <c>null</c> if the brush is not supported.</returns>
+        private static IBrush ExtractBrushOrNullWithPlatformCheck(IBrush brush, IPen pen,
+            out LineStyles lineStyles)
         {
             lineStyles = null;
-            if (pen is not
-                {
-                    Brush: LineBrush or ISolidColorBrush or IGradientBrush
-                    // Thickness: 1,
-                    // DashStyle: null or { Dashes.Count: 0 },
-                    //LineCap: PenLineCap.Flat,
-                    //LineJoin: PenLineJoin.Miter
-                })
+            if (brush is not (LineBrush or ISolidColorBrush or IGradientBrush))
                 return RaiseExtractColorFromPenNotSupported(pen, out lineStyles);
-
-            IBrush brush = pen.Brush;
 
             if (brush is LineBrush lineBrush)
             {

@@ -14,7 +14,21 @@ namespace Consolonia.Core.Drawing
         private readonly List<Rectangle> _fills = [];
         private readonly List<Line> _strokes = [];
 
+        private readonly List<Point> _vertices = [];
+
         public IReadOnlyList<Line> Strokes => _strokes;
+
+        /// <summary>
+        ///     The end points of all segments, including arcs.
+        /// </summary>
+        public IReadOnlyList<Point> Vertices => _vertices;
+
+        public bool HasArcs { get; private set; }
+
+        /// <summary>
+        ///     Set when this geometry is the frame of a box border. It is then painted with the fill brush.
+        /// </summary>
+        public BorderShape Border { get; private init; }
 
         public IReadOnlyList<Rectangle> Fills => _fills;
         // private SKPath _path;
@@ -24,9 +38,16 @@ namespace Consolonia.Core.Drawing
         public double ContourLength => _strokes.Sum(l => l.ContourLength);
 
 
+        public static StreamGeometryImpl CreateBorder(Rect bounds, BorderSides sides, RoundedCorners corners)
+        {
+            var rect = new Rect(bounds.X, bounds.Y, Math.Max(0, bounds.Width - 1), Math.Max(0, bounds.Height - 1));
+            return new StreamGeometryImpl { Bounds = bounds, Border = new BorderShape(rect, sides, corners) };
+        }
+
         public IStreamGeometryImpl Clone()
         {
-            var cloneGeometry = new StreamGeometryImpl();
+            var cloneGeometry = new StreamGeometryImpl { Border = Border, HasArcs = HasArcs };
+            cloneGeometry._vertices.AddRange(_vertices);
             foreach (Line cloneLine in _strokes.Select(l => new Line(l.PStart, l.PEnd, this, l.Transform)))
                 cloneGeometry._strokes.Add(cloneLine);
             foreach (Rectangle cloneRect in _fills.Select(r => new Rectangle(r.Rect, r, r.Transform)))
@@ -42,6 +63,9 @@ namespace Consolonia.Core.Drawing
 
         public Rect GetRenderBounds(IPen pen)
         {
+            if (Border != null)
+                return Bounds;
+
             Rect strokeBounds = _strokes.Aggregate(new Rect(), (rect, line) => rect.Union(line.GetRenderBounds(pen)));
             return _fills.Aggregate(strokeBounds, (rect, r) => rect.Union(r.GetRenderBounds(pen)));
         }
@@ -116,6 +140,8 @@ namespace Consolonia.Core.Drawing
             public void ArcTo(Point point, Size size, double rotationAngle, bool isLargeArc,
                 SweepDirection sweepDirection, bool isStroked)
             {
+                _geometryImpl.HasArcs = true;
+                _geometryImpl._vertices.Add(point);
                 _lastPoint = point;
             }
 
@@ -135,20 +161,35 @@ namespace Consolonia.Core.Drawing
             public void BeginFigure(Point startPoint, bool isFilled)
             {
                 _isFilled = isFilled;
+                _geometryImpl._vertices.Add(startPoint);
                 _lastPoint = startPoint;
             }
 
             public void EndFigure(bool isClosed)
             {
-                Rect bound = _geometryImpl._strokes.Aggregate(new Rect(), (rect, line) => rect.Union(line.Bounds));
+                // Arcs leave gaps between the strokes, so the strokes alone may not reach every edge.
+                Rect bound = _geometryImpl.HasArcs
+                    ? GetVertexBounds()
+                    : _geometryImpl._strokes.Aggregate(new Rect(), (rect, line) => rect.Union(line.Bounds));
                 _geometryImpl.Bounds = bound;
                 if (_isFilled)
                 {
                     // Process vertical and horizontal strokes to determine fill rectangles
-                    List<Rect> fillRectangles =
-                        ProcessRectilinearStrokesToFillRectangles(_geometryImpl._strokes, bound);
+                    // Large radii can shrink the sides of a rounded rectangle to nothing, but it still fills its bounds.
+                    bool isRoundedRectangle = _geometryImpl is { HasArcs: true, _strokes.Count: 4 } && !bound.IsEmpty();
+                    List<Rect> fillRectangles = isRoundedRectangle
+                        ? [bound]
+                        : ProcessRectilinearStrokesToFillRectangles(_geometryImpl._strokes, bound);
                     foreach (Rect rect in fillRectangles) _geometryImpl._fills.Add(new Rectangle(rect, _geometryImpl));
                 }
+            }
+
+            private Rect GetVertexBounds()
+            {
+                List<Point> vertices = _geometryImpl._vertices;
+                return new Rect(
+                    new Point(vertices.Min(p => p.X), vertices.Min(p => p.Y)),
+                    new Point(vertices.Max(p => p.X), vertices.Max(p => p.Y)));
             }
 
             /// <inheritdoc />
@@ -162,6 +203,7 @@ namespace Consolonia.Core.Drawing
 
             public void LineTo(Point point)
             {
+                _geometryImpl._vertices.Add(point);
                 // our strokes are oriented from UpperLeft corner to Right or Down
                 if (_lastPoint.X > point.X || _lastPoint.Y > point.Y)
                     _geometryImpl._strokes.Add(new Line(point, _lastPoint));
