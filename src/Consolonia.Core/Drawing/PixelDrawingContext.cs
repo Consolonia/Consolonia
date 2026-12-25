@@ -7,6 +7,8 @@ using Avalonia.Media.Immutable;
 using Avalonia.Platform;
 using Consolonia.Controls.Brushes;
 using Consolonia.Core.Infrastructure;
+using Consolonia.Core.Text;
+using Consolonia.Core.Text.Fonts;
 
 namespace Consolonia.Core.Drawing
 {
@@ -26,13 +28,16 @@ namespace Consolonia.Core.Drawing
         private readonly Matrix _toCells = Matrix.CreateScale(1 / cellPixels.X, 1 / cellPixels.Y);
         private Matrix _transform = Matrix.Identity;
 
+        /// <summary>The cell at the top left of the bitmap. Set before <see cref="Transform" />.</summary>
+        public PixelPoint Origin { get; set; }
+
         public Matrix Transform
         {
             get => _transform;
             set
             {
                 _transform = value;
-                inner.Transform = _toCells * value * _toPixels;
+                inner.Transform = _toCells * value * Matrix.CreateTranslation(-Origin.X, -Origin.Y) * _toPixels;
             }
         }
 
@@ -68,7 +73,14 @@ namespace Consolonia.Core.Drawing
 
         public void DrawGlyphRun(IBrush foreground, IGlyphRunImpl glyphRun)
         {
-            // The fallback renderer cannot draw console glyphs.
+            PixelFont font = (AvaloniaLocator.Current.GetService<IPlatformRenderInterface>() as
+                ConsoloniaRenderInterface)?.PixelFont;
+            if (font != null && glyphRun is GlyphRunImpl { ConsoleTypeface: ConsoleTypeface typeface } run)
+            {
+                font.Draw(inner, ToPixels(foreground), run, typeface, cellPixels);
+                return;
+            }
+
             ConsoloniaPlatform.RaiseNotSupported(NotSupportedRequestCode.DrawGlyphRunNotSupported, this, foreground,
                 glyphRun);
         }

@@ -18,10 +18,17 @@ namespace Consolonia.Core.Drawing
     {
         private readonly IPlatformRenderInterface _fallback;
 
-        internal ConsoloniaRenderInterface(IPlatformRenderInterface fallback)
+        internal ConsoloniaRenderInterface(IPlatformRenderInterface fallback, IFontManagerImpl fonts = null)
         {
             _fallback = fallback;
+            if (fallback != null && fonts != null)
+                PixelFont = new PixelFont(fonts, fallback);
         }
+
+        internal IPlatformRenderInterface Fallback => _fallback;
+
+        /// <summary>Draws text as pixels, or null if the fallback renderer has no fonts.</summary>
+        internal PixelFont PixelFont { get; }
 
         public IGeometryImpl CreateEllipseGeometry(Rect rect)
         {

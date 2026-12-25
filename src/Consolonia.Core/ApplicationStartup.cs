@@ -103,7 +103,8 @@ namespace Consolonia
                         initialize();
 
                     var fallback = AvaloniaLocator.Current.GetService<IPlatformRenderInterface>();
-                    var consoloniaRenderInterface = new ConsoloniaRenderInterface(fallback);
+                    var consoloniaRenderInterface = new ConsoloniaRenderInterface(fallback,
+                        AvaloniaLocator.Current.GetService<IFontManagerImpl>());
 
                     AvaloniaLocator.CurrentMutable
                         .Bind<IPlatformRenderInterface>().ToConstant(consoloniaRenderInterface);

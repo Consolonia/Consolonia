@@ -1,7 +1,13 @@
+using System.Linq;
 using System.Threading.Tasks;
 using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Input;
+using Avalonia.Input.Raw;
 using Avalonia.Media;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Consolonia.Core.Drawing.PixelBufferImplementation;
 using Consolonia.Gallery.Tests.Base;
 using Consolonia.NUnit;
@@ -15,7 +21,7 @@ namespace Consolonia.Gallery.Tests
     {
         private readonly bool _pixelImages;
 
-        public ShapesTests(bool pixelImages) : base(new PixelBufferSize(130, 40), pixelImages)
+        public ShapesTests(bool pixelImages) : base(new PixelBufferSize(130, 55), pixelImages)
         {
             _pixelImages = pixelImages;
         }
@@ -23,23 +29,88 @@ namespace Consolonia.Gallery.Tests
         [Test]
         public async Task ToggleSwitchesBetweenPixelsAndCharacters()
         {
-            await UITest.AssertHasText("UseBitmap=TRUE", "Ellipse", "CombinedGeometry");
-            TakeScreenshot($"Shapes-{_pixelImages}-bitmap").Dispose();
-            int pictureCells = CountPictureCells();
-
-            await UITest.KeyInput(Key.Space);
-            await UITest.WaitRendered();
-            await UITest.AssertHasText("UseBitmap=FALSE");
+            await UITest.AssertHasText("UseBitmap=FALSE", "Ellipse", "CombinedGeometry");
             Assert.That(LineCharacter(), Is.EqualTo("─"));
-            TakeScreenshot($"Shapes-{_pixelImages}-characters").Dispose();
-            if (_pixelImages)
-                Assert.That(CountPictureCells(), Is.LessThan(pictureCells / 5), "only the image is a picture");
+            TakeScreenshot($"Shapes-{_pixelImages}-auto").Dispose();
+            int pictureCells = CountPictureCells();
 
             await UITest.KeyInput(Key.Space);
             await UITest.WaitRendered();
             await UITest.AssertHasText("UseBitmap=TRUE");
             Assert.That(LineCharacter(), Is.Not.EqualTo("─"));
+            TakeScreenshot($"Shapes-{_pixelImages}-bitmap").Dispose();
+            if (_pixelImages)
+                Assert.That(pictureCells, Is.InRange(1, CountPictureCells() - 1), "straight lines stay characters");
+
+            await UITest.KeyInput(Key.Space);
+            await UITest.WaitRendered();
+            Assert.That(LineCharacter(), Is.EqualTo("─"));
             Assert.That(CountPictureCells(), Is.EqualTo(pictureCells));
+        }
+
+        [Test]
+        public async Task SliderRotates()
+        {
+            Assert.That(LineCharacter(), Is.EqualTo("─"));
+            int pictureCells = CountPictureCells();
+
+            await UITest.KeyInput(Key.Tab);
+            for (int i = 0; i < 6; i++)
+                await UITest.KeyInput(Key.Right);
+            await UITest.WaitRendered();
+            await UITest.AssertHasText("30°");
+            TakeScreenshot($"Shapes-{_pixelImages}-rotated").Dispose();
+            Assert.That(LineCharacter(), Is.Not.EqualTo("─"));
+
+            for (int i = 0; i < 6; i++)
+                await UITest.KeyInput(Key.Left);
+            await UITest.WaitRendered();
+            Assert.That(LineCharacter(), Is.EqualTo("─"));
+            Assert.That(CountPictureCells(), Is.EqualTo(pictureCells), "nothing is left behind");
+        }
+
+        [Test]
+        public async Task RotatedButtonCanBeClicked()
+        {
+            await UITest.KeyInput(Key.Tab);
+            await UITest.KeyInput(18, Key.Right);
+            await UITest.WaitRendered();
+            await UITest.AssertHasText("90°");
+
+            Button button = null;
+            Point top = default;
+            Point left = default;
+            await Dispatcher.UIThread.InvokeAsync(() =>
+            {
+                var window = ((IClassicDesktopStyleApplicationLifetime)Application.Current!.ApplicationLifetime)!
+                    .MainWindow;
+                button = window.GetVisualDescendants().OfType<Button>()
+                    .Single(candidate => candidate.Content is "Clicks: 0");
+                var middle = new Point(button.Bounds.Width / 2, button.Bounds.Height / 2);
+                Point center = button.TranslatePoint(middle, window)!.Value;
+                top = center - new Vector(0, 2);
+                left = center - new Vector(4, 0);
+            });
+
+            await Click(left);
+            await AssertContent("Clicks: 0");
+            await Click(top);
+            await AssertContent("Clicks: 1");
+            TakeScreenshot($"Shapes-{_pixelImages}-clicked").Dispose();
+
+            async Task Click(Point point)
+            {
+                await UITest.MouseInput(RawPointerEventType.Move, point);
+                await UITest.MouseInput(RawPointerEventType.LeftButtonDown, point,
+                    modifiers: RawInputModifiers.LeftMouseButton);
+                await UITest.MouseInput(RawPointerEventType.LeftButtonUp, point);
+                await UITest.WaitRendered();
+            }
+
+            async Task AssertContent(string content)
+            {
+                await Dispatcher.UIThread.InvokeAsync(() => Assert.That(button.Content, Is.EqualTo(content)));
+            }
         }
 
         private string LineCharacter()

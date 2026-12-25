@@ -26,6 +26,8 @@ namespace Consolonia.Core.Drawing
                     return;
             }
 
+            if (TryDrawBitmapAsPixels(source, opacity, sourceRect, destRect)) return;
+
             var targetRect = new Rect(Transform.Transform(destRect.TopLeft),
                     Transform.Transform(destRect.BottomRight))
                 .ToPixelRect();

@@ -64,6 +64,10 @@ namespace Consolonia.Core.Drawing
 
         public void DrawEllipse(IBrush brush, IPen pen, Rect rect)
         {
+            if (CanDrawAsPixels(brush) && CanDrawAsPixels(pen?.Brush) &&
+                TryDrawAsPixels(rect.Inflate(pen?.Thickness ?? 0), context => context.DrawEllipse(brush, pen, rect)))
+                return;
+
             ConsoloniaPlatform.RaiseNotSupported(NotSupportedRequestCode.DrawEllipseNotSupported);
         }
 
@@ -80,6 +84,8 @@ namespace Consolonia.Core.Drawing
                 if (glyphRunImpl == null)
                     return;
             }
+
+            if (TryDrawGlyphRunAsPixels(foreground, glyphRunImpl)) return;
 
             if (foreground is not ISolidColorBrush solidColorBrush)
             {
@@ -107,8 +113,18 @@ namespace Consolonia.Core.Drawing
 
         public void PushClip(Rect clip)
         {
-            clip = new Rect(clip.Position.Transform(Transform), clip.BottomRight.Transform(Transform));
-            _clipStack.Push(CurrentClip.Intersect(clip.ToPixelRect()));
+            Rect localClip = clip;
+            PushPixelClip(!HasPixelTransform ? null : context => context.PushClip(localClip));
+            PushCellClip(clip);
+        }
+
+        private void PushCellClip(Rect clip)
+        {
+            // Pixels can cover part of a cell, so a clip that they follow takes every cell it touches.
+            PixelRect cells = _pixelClips.Peek() != null || HasPixelTransform
+                ? CoveredCells(clip)
+                : new Rect(clip.Position.Transform(Transform), clip.BottomRight.Transform(Transform)).ToPixelRect();
+            _clipStack.Push(CurrentClip.Intersect(cells));
         }
 
         public void PushClip(RoundedRect clip)
@@ -134,6 +150,7 @@ namespace Consolonia.Core.Drawing
         public void PopClip()
         {
             _clipStack.Pop();
+            _pixelClips.Pop();
         }
 
         public void PushOpacity(double opacity, Rect? bounds)
@@ -161,8 +178,10 @@ namespace Consolonia.Core.Drawing
 
         public void PushGeometryClip(IGeometryImpl clip)
         {
-            // this is an approximation, we just use the bounds
-            PushClip(clip.Bounds);
+            // Cells follow the bounds, pixels the shape.
+            bool isShape = clip is PixelGeometry or StreamGeometryImpl { IsBox: false, Pixels: not null };
+            PushPixelClip(isShape || HasPixelTransform ? context => context.PushGeometryClip(clip) : null);
+            PushCellClip(clip.Bounds);
         }
 
         public void PopGeometryClip()

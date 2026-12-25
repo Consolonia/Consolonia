@@ -40,7 +40,7 @@ namespace Consolonia.Core.Drawing
         /// <summary>A border could be made of the path: four straight sides, maybe with rounded corners.</summary>
         public bool IsBox => !HasCurves && !HasDiagonals && _strokes.Count == 4;
 
-        private bool UsesPixelBounds => Pixels != null && (HasCurves || HasDiagonals || (HasArcs && !IsBox));
+        public bool UsesPixelBounds => Pixels != null && (HasCurves || HasDiagonals || (HasArcs && !IsBox));
 
         public Rect Bounds
         {

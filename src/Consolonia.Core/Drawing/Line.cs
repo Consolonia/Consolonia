@@ -41,7 +41,7 @@ namespace Consolonia.Core.Drawing
 
         public Point To { get; private init; }
 
-        private bool IsDiagonal => !From.X.IsNearlyEqual(To.X) && !From.Y.IsNearlyEqual(To.Y);
+        public bool IsDiagonal => !From.X.IsNearlyEqual(To.X) && !From.Y.IsNearlyEqual(To.Y);
 
         public Point PStart { get; }
 

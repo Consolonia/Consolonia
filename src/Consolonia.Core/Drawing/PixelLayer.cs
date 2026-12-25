@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using Avalonia;
+using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 
@@ -47,6 +48,21 @@ namespace Consolonia.Core.Drawing
         {
             Version++;
             return new PixelDrawingContext(Bitmap.CreateDrawingContext(), _renderInterface, _cellPixels);
+        }
+
+        /// <summary>Replaces the contents with premultiplied BGRA pixels.</summary>
+        public unsafe void Fill(byte[] bgra)
+        {
+            PixelSize size = Bitmap.PixelSize;
+            fixed (byte* pixels = bgra)
+            {
+                using IBitmapImpl source = _renderInterface.LoadBitmap(Avalonia.Platform.PixelFormat.Bgra8888,
+                    Avalonia.Platform.AlphaFormat.Premul, (nint)pixels, size, new Vector(96, 96), size.Width * 4);
+                using IDrawingContextImpl context = Bitmap.CreateDrawingContext();
+                context.Clear(Colors.Transparent);
+                var rect = new Rect(size.ToSize(1));
+                context.DrawBitmap(source, 1, rect, rect);
+            }
         }
 
         public ILockedFramebuffer Lock()
