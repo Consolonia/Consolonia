@@ -1,6 +1,7 @@
 using System;
 using Avalonia;
 using Avalonia.Platform;
+using Avalonia.Rendering;
 using Consolonia.Core.Drawing.PixelBufferImplementation;
 using Consolonia.Core.Infrastructure;
 using Consolonia.Fonts;
@@ -61,8 +62,15 @@ namespace Consolonia.Core.Tests.WithLifetimeFixture
                 if (disposing)
                 {
                     // dispose managed state (managed objects)
-                    _scope?.Dispose();
+                    // Stop the render timer first: a tick after the scope is gone can't find the renderer.
+                    if (AvaloniaLocator.Current.GetService<IRenderTimer>() is StoppableRenderTimer renderTimer)
+                    {
+                        renderTimer.Stop();
+                        renderTimer.Dispose();
+                    }
+
                     _lifetime?.Dispose();
+                    _scope?.Dispose();
                     _scope = null;
                     _lifetime = null;
                 }
