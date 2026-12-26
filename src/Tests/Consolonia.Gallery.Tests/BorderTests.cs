@@ -9,7 +9,7 @@ namespace Consolonia.Gallery.Tests
     [TestFixture]
     internal class BordersTests : GalleryTestsBaseBase
     {
-        public BordersTests() : base(new PixelBufferSize(80, 60))
+        public BordersTests() : base(new PixelBufferSize(150, 60))
         {
         }
 
@@ -51,6 +51,12 @@ namespace Consolonia.Gallery.Tests
         }
 
         [Test]
+        public async Task ComboBoxInBorderIsOneRowHigh()
+        {
+            await UITest.AssertHasText("╖ ▁▁▁▁▁▁▁▁▁▁ ", "║▕         ▾▏", "╝ ▔▔▔▔▔▔▔▔▔▔ ");
+        }
+
+        [Test]
         public async Task BoldBorderJoinsThinBorder()
         {
             await UITest.AssertHasText("┏━━━━━━━━━━┓", "┃Bold      ┃", "┡━━━━━━━━━━┩", "│Thin      │", "└──────────┘");
@@ -63,9 +69,9 @@ namespace Consolonia.Gallery.Tests
                 "                         ╭─────────╮",
                 "▕Partial borders▏│No top││No bottom│",
                 " ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔ ╰──────╯           ",
-                "│ ───────┐┌──────── ",
-                "│ No left││No right ",
-                "│ ───────┘└──────── ",
+                "───────┐┌────────",
+                " No left││No right",
+                "───────┘└────────",
                 "╭──────────────╮ ╭────────────────────┐ ╭─────────╮",
                 "│CornerRadius=1│ │CornerRadius=1 0 1 0│ │Rectangle│",
                 "╰──────────────╯ └────────────────────╯ ╰─────────╯");

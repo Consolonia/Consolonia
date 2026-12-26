@@ -196,19 +196,20 @@
                     <TextBlock Text="Square" />
                 </Border>
             </Grid>
+            <Panel Width="12"
+                   HorizontalAlignment="Left">
+                <Border BorderThickness="1"
+                        BorderBrush="{StaticResource Thin}">
+                    <TextBlock Margin="0 2 0 0"
+                               Text="Thin" />
+                </Border>
+                <Border BorderThickness="1"
+                        BorderBrush="{StaticResource Bold}"
+                        VerticalAlignment="Top">
+                    <TextBlock Text="Bold" />
+                </Border>
+            </Panel>
             <WrapPanel>
-                <Panel Width="12">
-                    <Border BorderThickness="1"
-                            BorderBrush="{StaticResource Thin}">
-                        <TextBlock Margin="0 2 0 0"
-                                   Text="Thin" />
-                    </Border>
-                    <Border BorderThickness="1"
-                            BorderBrush="{StaticResource Bold}"
-                            VerticalAlignment="Top">
-                        <TextBlock Text="Bold" />
-                    </Border>
-                </Panel>
                 <Border BorderThickness="1">
                     <Border.BorderBrush>
                         <console:LineBrush LineStyle="Thin Thin DoubleLine DoubleLine"
