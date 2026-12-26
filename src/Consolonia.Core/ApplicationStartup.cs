@@ -22,6 +22,20 @@ namespace Consolonia
 {
     public static class ApplicationStartup
     {
+        // override AccessText to use ConsoloniaAccessText as default ContentPresenter for unknown data types (aka string)
+        private static readonly FuncDataTemplate DefaultTemplate = new(
+            // The app can still add templates of its own after this one, and those go first.
+            data => !Application.Current!.DataTemplates.Any(other => other != DefaultTemplate && other.Match(data)),
+            (_, _) =>
+            {
+                var result = new ConsoloniaAccessText();
+                // ReSharper disable AccessToStaticMemberViaDerivedType
+                result.Bind(TextBlock.TextProperty,
+                    result.GetBindingObservable(Control.DataContextProperty, x => x?.ToString()));
+                return result;
+            },
+            true);
+
         public static void StartConsolonia<TApp>(IConsole console, IConsoleColorMode consoleColorMode,
             params string[] args) where TApp : Application, new()
         {
@@ -121,21 +135,7 @@ namespace Consolonia
 
             lifetime.ListenForShutdownRequest();
 
-            // override AccessText to use ConsoloniaAccessText as default ContentPresenter for unknown data types (aka string)
-            FuncDataTemplate? defaultTemplate = null;
-            defaultTemplate = new FuncDataTemplate(
-                // The app can still add templates of its own after this one, and those go first.
-                data => !application.DataTemplates.Any(other => other != defaultTemplate && other.Match(data)),
-                (_, _) =>
-                {
-                    var result = new ConsoloniaAccessText();
-                    // ReSharper disable AccessToStaticMemberViaDerivedType
-                    result.Bind(TextBlock.TextProperty,
-                        result.GetBindingObservable(Control.DataContextProperty, x => x?.ToString()));
-                    return result;
-                },
-                true);
-            application.DataTemplates.Add(defaultTemplate);
+            application.DataTemplates.Add(DefaultTemplate);
         }
 
         public static ConsoloniaLifetime BuildLifetime<TApp>(IConsole console,

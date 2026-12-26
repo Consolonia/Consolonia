@@ -28,7 +28,7 @@ namespace Consolonia.Gallery.Tests
         {
             await Dispatcher.UIThread.InvokeAsync(() =>
             {
-                Window window = ((ConsoloniaLifetime)Application.Current!.ApplicationLifetime!).MainWindow;
+                Window window = ((ConsoloniaLifetime)Application.Current!.ApplicationLifetime!).MainWindow!;
                 Assert.That(window.FindDataTemplate(5)!.Build(5), Is.TypeOf<TextBlock>());
                 Assert.That(window.FindDataTemplate("text")!.Build("text"), Is.TypeOf<ConsoloniaAccessText>());
             });
