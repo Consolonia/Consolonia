@@ -20,7 +20,8 @@ namespace Consolonia.Core.Tests.WithLifetimeFixture
 
             try
             {
-                LifetimeSetupFixture.PlatformEvents.RequestShutdown();
+                ((PlatformEvents)AvaloniaLocator.Current.GetRequiredService<IPlatformLifetimeEventsImpl>())
+                    .RequestShutdown();
                 Assert.That(requests, Is.EqualTo(1));
 
                 lifetime.MainWindow = new Window();
@@ -39,38 +40,6 @@ namespace Consolonia.Core.Tests.WithLifetimeFixture
             void CountAndCancel(object sender, ShutdownRequestedEventArgs e)
             {
                 requests++;
-                e.Cancel = true;
-            }
-        }
-
-        // CreateLifetime starts listening after the app's setup, which may already have shut the app down.
-        [Test]
-        public void DoesNotListenForShutdownRequestAfterDispose()
-        {
-            var shared = (ConsoloniaLifetime)Application.Current!.ApplicationLifetime!;
-            var disposed = new ConsoloniaLifetime();
-            int requests = 0;
-            // The event reaches the lifetime of the fixture as well, which has to keep running.
-            shared.ShutdownRequested += Cancel;
-            disposed.ShutdownRequested += Cancel;
-            disposed.ShutdownRequested += (_, _) => requests++;
-
-            try
-            {
-                disposed.Dispose();
-                disposed.ListenForShutdownRequest();
-                LifetimeSetupFixture.PlatformEvents.RequestShutdown();
-            }
-            finally
-            {
-                shared.ShutdownRequested -= Cancel;
-            }
-
-            Assert.That(requests, Is.Zero);
-            return;
-
-            void Cancel(object sender, ShutdownRequestedEventArgs e)
-            {
                 e.Cancel = true;
             }
         }

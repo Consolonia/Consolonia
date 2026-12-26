@@ -3,7 +3,10 @@ using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Controls.Templates;
 using Avalonia.Platform;
+using Avalonia.Threading;
+using Consolonia.Core.Controls;
 using Consolonia.Core.Drawing.PixelBufferImplementation;
 using Consolonia.NUnit;
 using NUnit.Framework;
@@ -18,6 +21,17 @@ namespace Consolonia.Gallery.Tests
         protected override AppBuilder CreateAppBuilder()
         {
             return base.CreateAppBuilder().With<IPlatformLifetimeEventsImpl>(_platformEvents);
+        }
+
+        [Test]
+        public async Task TemplatesOfTheAppGoBeforeTheDefaultOne()
+        {
+            await Dispatcher.UIThread.InvokeAsync(() =>
+            {
+                Window window = ((ConsoloniaLifetime)Application.Current!.ApplicationLifetime!).MainWindow;
+                Assert.That(window.FindDataTemplate(5)!.Build(5), Is.TypeOf<TextBlock>());
+                Assert.That(window.FindDataTemplate("text")!.Build("text"), Is.TypeOf<ConsoloniaAccessText>());
+            });
         }
 
         [Test]
@@ -74,6 +88,7 @@ namespace Consolonia.Gallery.Tests
             {
                 var lifetime = (ConsoloniaLifetime)ApplicationLifetime!;
                 lifetime.MainWindow = new Window { Content = new TextBlock { Text = "Started" } };
+                DataTemplates.Add(new FuncDataTemplate<int>((_, _) => new TextBlock()));
                 lifetime.Startup += (_, _) => StartupCount++;
                 base.OnFrameworkInitializationCompleted();
             }

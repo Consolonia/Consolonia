@@ -24,6 +24,7 @@ namespace Consolonia
         private CancellationTokenSource _cts = new();
         private bool _disposedValue;
         private int _exitCode;
+        private bool _isShutDown;
         private bool _isShuttingDown;
         private bool _isStarted;
         private IPlatformLifetimeEventsImpl _lifetimeEvents;
@@ -74,15 +75,11 @@ namespace Consolonia
         }
 
         /// <summary>
-        ///     Listens for the platform's shutdown request. Avalonia's lifetime does this in its internal
+        ///     Listens for the platform's shutdown request. Called during the setup of the app, like Avalonia's internal
         ///     ISetupApplicationLifetime.
         /// </summary>
         internal void ListenForShutdownRequest()
         {
-            // Without _cts the app is already shut down.
-            if (_lifetimeEvents != null || _cts == null)
-                return;
-
             _lifetimeEvents = AvaloniaLocator.Current.GetService<IPlatformLifetimeEventsImpl>();
 
             if (_lifetimeEvents != null)
@@ -123,15 +120,11 @@ namespace Consolonia
         {
             _isStarted = true;
 
-            if (_cts != null)
-            {
-                // Already done by ApplicationStartup.CreateLifetime, but not for a lifetime created in another way.
-                ListenForShutdownRequest();
+            if (!_isShutDown)
                 Startup?.Invoke(this, new ControlledApplicationLifetimeStartupEventArgs(args));
-            }
 
-            // Shut down before the loop could start, by the platform or by a Startup handler.
-            if (_cts == null)
+            // The app can shut down before its loop starts: during its setup or in a Startup handler.
+            if (_isShutDown)
             {
                 Dispose();
                 Environment.ExitCode = _exitCode;
@@ -186,6 +179,7 @@ namespace Consolonia
             finally
             {
                 _isShuttingDown = false;
+                _isShutDown = true;
 
                 _cts?.Cancel();
                 _cts = null;

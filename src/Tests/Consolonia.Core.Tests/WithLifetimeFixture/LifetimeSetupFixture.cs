@@ -18,8 +18,6 @@ namespace Consolonia.Core.Tests.WithLifetimeFixture
 
         private IDisposable _scope;
 
-        internal static ConsoloniaLifetimeTests.PlatformEvents PlatformEvents { get; } = new();
-
         public void Dispose()
         {
             // Do not change this code. Put cleanup code in 'Dispose(bool disposing)' method
@@ -32,7 +30,9 @@ namespace Consolonia.Core.Tests.WithLifetimeFixture
         {
             var console = new UnitTestConsole(new PixelBufferSize(80, 25));
             _scope = AvaloniaLocator.EnterScope();
-            _lifetime = ApplicationStartup.CreateLifetime(AppBuilder.Configure<ContextApp2>()
+            // Without CreateLifetime, to check that a lifetime created in another way is set up as well.
+            _lifetime = new ConsoloniaLifetime { Args = [] };
+            AppBuilder.Configure<ContextApp2>()
                 .UseConsole(console)
                 .UseConsolonia()
                 .UseConsoleColorMode(new RgbConsoleColorMode())
@@ -42,8 +42,9 @@ namespace Consolonia.Core.Tests.WithLifetimeFixture
                     UnsafeInput = false,
                     UnsafeRendering = false
                 })
-                .With<IPlatformLifetimeEventsImpl>(PlatformEvents)
-                .LogToException(), []);
+                .With<IPlatformLifetimeEventsImpl>(new ConsoloniaLifetimeTests.PlatformEvents())
+                .LogToException()
+                .SetupWithLifetime(_lifetime);
             console.SetupLifetime(_lifetime);
         }
 

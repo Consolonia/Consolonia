@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -97,6 +98,7 @@ namespace Consolonia
                             break;
                     }
                 })
+                .AfterSetup(_ => SetupLifetime())
                 .UseRenderingSubsystem(() =>
                 {
                     if (initialize != null)
@@ -108,6 +110,32 @@ namespace Consolonia
                     AvaloniaLocator.CurrentMutable
                         .Bind<IPlatformRenderInterface>().ToConstant(consoloniaRenderInterface);
                 }, nameof(ConsoloniaRenderInterface));
+        }
+
+        // Avalonia calls this for every lifetime, before the app's OnFrameworkInitializationCompleted.
+        private static void SetupLifetime()
+        {
+            Application application = Application.Current!;
+            if (application.ApplicationLifetime is not ConsoloniaLifetime lifetime)
+                return;
+
+            lifetime.ListenForShutdownRequest();
+
+            // override AccessText to use ConsoloniaAccessText as default ContentPresenter for unknown data types (aka string)
+            FuncDataTemplate? defaultTemplate = null;
+            defaultTemplate = new FuncDataTemplate(
+                // The app can still add templates of its own after this one, and those go first.
+                data => !application.DataTemplates.Any(other => other != defaultTemplate && other.Match(data)),
+                (_, _) =>
+                {
+                    var result = new ConsoloniaAccessText();
+                    // ReSharper disable AccessToStaticMemberViaDerivedType
+                    result.Bind(TextBlock.TextProperty,
+                        result.GetBindingObservable(Control.DataContextProperty, x => x?.ToString()));
+                    return result;
+                },
+                true);
+            application.DataTemplates.Add(defaultTemplate);
         }
 
         public static ConsoloniaLifetime BuildLifetime<TApp>(IConsole console,
@@ -159,24 +187,6 @@ namespace Consolonia
             };
 
             builder.SetupWithLifetime(lifetime);
-            lifetime.ListenForShutdownRequest();
-
-            // Application has been instantiated here.
-            // We need to initialize it
-
-            // override AccessText to use ConsoloniaAccessText as default ContentPresenter for unknown data types (aka string)
-            Application.Current!.DataTemplates.Add(new FuncDataTemplate<object>(
-                (_, _) =>
-                {
-                    var result = new ConsoloniaAccessText();
-                    // ReSharper disable AccessToStaticMemberViaDerivedType
-                    result.Bind(TextBlock.TextProperty,
-                        result.GetBindingObservable(Control.DataContextProperty, x => x?.ToString()));
-                    return result;
-                },
-                true)
-            );
-
             return lifetime;
         }
 
