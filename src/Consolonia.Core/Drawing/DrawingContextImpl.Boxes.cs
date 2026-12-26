@@ -79,11 +79,12 @@ namespace Consolonia.Core.Drawing
                     if (frameBrush is { Opacity: > 0 })
                         DrawBorder(frameBrush, pen, border);
                     break;
-                case StreamGeometryImpl { RoundedRectangle: { } roundedRectangle }:
+                case StreamGeometryImpl { RoundedRectangle: { } roundedRectangle } roundedGeometry:
+                    IBrush fillBrush = roundedGeometry.Fills.Count > 0 ? brush : null;
                     if (pen == null)
-                        DrawRectangle(brush, null, new RoundedRect(CoverCells(roundedRectangle.Rect)));
+                        DrawRectangle(fillBrush, null, new RoundedRect(CoverCells(roundedRectangle.Rect)));
                     else
-                        DrawRectangle(brush, pen, roundedRectangle);
+                        DrawRectangle(fillBrush, pen, roundedRectangle);
                     break;
                 case StreamGeometryImpl { HasCurves: false } streamGeometry:
                 {
@@ -530,12 +531,14 @@ namespace Consolonia.Core.Drawing
 
             if (line.Length == 0)
             {
-                if (start == LineEnd.Open && end == LineEnd.Open)
-                {
-                    symbol = new Symbol(GetBoxPatternFromLineStyle(pattern, lineStyle));
-                    DrawLineSymbolAndMoveHead(ref head, line.Vertical, in symbol, brush, gradientBounds, 1);
-                }
+                // with one adjoining side, a half line merges with that side into a corner instead of a cross
+                if (start != LineEnd.Open && end == LineEnd.Open)
+                    pattern = line.Vertical ? VerticalStartPattern : HorizontalStartPattern;
+                else if (start == LineEnd.Open && end != LineEnd.Open)
+                    pattern = line.Vertical ? VerticalEndPattern : HorizontalEndPattern;
 
+                symbol = new Symbol(GetBoxPatternFromLineStyle(pattern, lineStyle));
+                DrawLineSymbolAndMoveHead(ref head, line.Vertical, in symbol, brush, gradientBounds, 1);
                 return;
             }
 
@@ -566,7 +569,7 @@ namespace Consolonia.Core.Drawing
         private void DrawEdgeLine(Line line, RectangleLinePosition linePosition, LineStyle lineStyle, IBrush brush,
             PixelRect gradientBounds, LineEnd start, LineEnd end)
         {
-            if (line.Length == 0 && (start != LineEnd.Open || end != LineEnd.Open))
+            if (line.Length == 0 && start != LineEnd.Open && end != LineEnd.Open)
                 return;
             Symbol startSymbol;
             Symbol middleSymbol;
@@ -609,7 +612,8 @@ namespace Consolonia.Core.Drawing
             int length = line.Length;
             if (length == 0)
             {
-                DrawLineSymbolAndMoveHead(ref head, line.Vertical, in middleSymbol, brush, gradientBounds, 1);
+                Symbol symbol = start == LineEnd.Open ? endSymbol : startSymbol;
+                DrawLineSymbolAndMoveHead(ref head, line.Vertical, in symbol, brush, gradientBounds, 1);
                 return;
             }
 

@@ -175,6 +175,7 @@ namespace Consolonia.Core.Drawing
             private int _figureCount;
             private bool _isFilled;
             private Point _lastPoint;
+            private Point _startPoint;
 
             /// <summary>
             ///     Initializes a new instance of the StreamGeometryContextImpl class.
@@ -232,12 +233,13 @@ namespace Consolonia.Core.Drawing
                 _figureCount++;
                 _isFilled = isFilled;
                 _lastPoint = startPoint;
+                _startPoint = startPoint;
             }
 
             public void EndFigure(bool isClosed)
             {
                 _pixels?.EndFigure(isClosed);
-                RoundedRect? roundedRectangle = GetRoundedRectangle();
+                RoundedRect? roundedRectangle = GetRoundedRectangle(isClosed);
                 _geometryImpl.RoundedRectangle = roundedRectangle;
                 Rect bound = roundedRectangle?.Rect ??
                              _geometryImpl._strokes.Aggregate(new Rect(), (rect, line) => rect.Union(line.Bounds));
@@ -266,9 +268,14 @@ namespace Consolonia.Core.Drawing
             /// <summary>
             ///     Recognizes the path Avalonia builds for a rounded rectangle: top, right, bottom and left, joined by arcs.
             /// </summary>
-            private RoundedRect? GetRoundedRectangle()
+            private RoundedRect? GetRoundedRectangle(bool isClosed)
             {
                 if (_figureCount != 1 || _lines.Count != 4 || _arcCount is 0 or > 4)
+                    return null;
+
+                bool endsAtStart = _lastPoint.X.IsNearlyEqual(_startPoint.X) &&
+                                   _lastPoint.Y.IsNearlyEqual(_startPoint.Y);
+                if (!isClosed && !endsAtStart)
                     return null;
 
                 (Point From, Point To) top = _lines[0], right = _lines[1], bottom = _lines[2], left = _lines[3];

@@ -1357,6 +1357,36 @@ namespace Consolonia.Core.Tests.WithLifetimeFixture
             AssertRows(rows);
         }
 
+        [TestCase(true, true, false, false, 2, 1, "┌─")]
+        [TestCase(false, false, true, true, 2, 1, "─┘")]
+        [TestCase(true, true, false, false, 1, 1, "┌")]
+        [TestCase(true, true, false, false, 1, 2, "┌", "│")]
+        [TestCase(true, true, false, true, 3, 1, "├──")]
+        public void DrawBorderWithCornersInOneRowOrColumn(bool left, bool top, bool right, bool bottom, int width,
+            int height, params string[] rows)
+        {
+            var geometry = StreamGeometryImpl.CreateBorder(new Rect(0, 0, width, height),
+                new BorderSides(left, top, right, bottom), default);
+            _dc.DrawGeometry(Brushes.Red, null, geometry);
+
+            AssertRows(rows);
+        }
+
+        [TestCase(true, true, false, false, 1, 1, "▗")]
+        [TestCase(false, false, true, true, 1, 1, "▘")]
+        [TestCase(true, true, false, false, 2, 1, "▗▄")]
+        [TestCase(true, true, false, false, 1, 2, "▗", "▐")]
+        public void DrawWideEdgeBorderWithCornersInOneRowOrColumn(bool left, bool top, bool right, bool bottom,
+            int width, int height, params string[] rows)
+        {
+            var geometry = StreamGeometryImpl.CreateBorder(new Rect(0, 0, width, height),
+                new BorderSides(left, top, right, bottom), default);
+            var brush = new LineBrush { Brush = Brushes.Red, LineStyle = LineStyle.EdgeWide };
+            _dc.DrawGeometry(brush, null, geometry);
+
+            AssertRows(rows);
+        }
+
         [Test]
         public void FillDoesNotCoverTheGapBetweenFigures()
         {
@@ -1398,12 +1428,53 @@ namespace Consolonia.Core.Tests.WithLifetimeFixture
             Assert.AreEqual(Colors.Transparent, _buffer[4, 2].Background.Color);
         }
 
+        [Test]
+        public void DrawUnfilledRoundedFigure()
+        {
+            StreamGeometryImpl geometry = CreateRoundedRectangle(new Rect(0.5, 0.5, 3, 2), 1, 1, false);
+            _dc.DrawGeometry(Brushes.Blue, new Pen(Brushes.Red), geometry);
+
+            AssertRows("╭──╮", "│  │", "╰──╯");
+            Assert.AreEqual(Colors.Transparent, _buffer[0, 0].Background.Color);
+            Assert.AreEqual(Colors.Transparent, _buffer[1, 1].Background.Color);
+        }
+
+        [Test]
+        public void DrawRoundedFigureThatReturnsToItsStartWithoutClosing()
+        {
+            StreamGeometryImpl geometry = CreateRoundedRectangle(new Rect(0.5, 0.5, 3, 2), 1, 1, isClosed: false);
+            _dc.DrawGeometry(null, new Pen(Brushes.Red), geometry);
+
+            AssertRows("╭──╮", "│  │", "╰──╯");
+        }
+
+        [Test]
+        public void OpenFigureDoesNotGetItsMissingCorner()
+        {
+            var geometry = new StreamGeometryImpl();
+            using (IStreamGeometryContextImpl context = geometry.Open())
+            {
+                context.BeginFigure(new Point(1, 0));
+                context.LineTo(new Point(4, 0));
+                context.ArcTo(new Point(5, 1), new Size(1, 1), 0, false, SweepDirection.Clockwise);
+                context.LineTo(new Point(5, 5));
+                context.LineTo(new Point(0, 5));
+                context.LineTo(new Point(0, 1));
+                context.EndFigure(false);
+            }
+
+            _dc.DrawGeometry(null, new Pen(Brushes.Red), geometry);
+
+            AssertRows(" ────", "│    │");
+        }
+
         // the same calls as Avalonia's GeometryBuilder.DrawRoundedCornersRectangle
-        private static StreamGeometryImpl CreateRoundedRectangle(Rect rect, double radiusX, double radiusY)
+        private static StreamGeometryImpl CreateRoundedRectangle(Rect rect, double radiusX, double radiusY,
+            bool isFilled = true, bool isClosed = true)
         {
             var geometry = new StreamGeometryImpl();
             using IStreamGeometryContextImpl context = geometry.Open();
-            context.BeginFigure(new Point(rect.Left + radiusX, rect.Top));
+            context.BeginFigure(new Point(rect.Left + radiusX, rect.Top), isFilled);
             context.LineTo(new Point(rect.Right - radiusX, rect.Top));
             ArcTo(rect.Right, rect.Top + radiusY);
             context.LineTo(new Point(rect.Right, rect.Bottom - radiusY));
@@ -1412,7 +1483,7 @@ namespace Consolonia.Core.Tests.WithLifetimeFixture
             ArcTo(rect.Left, rect.Bottom - radiusY);
             context.LineTo(new Point(rect.Left, rect.Top + radiusY));
             ArcTo(rect.Left + radiusX, rect.Top);
-            context.EndFigure(true);
+            context.EndFigure(isClosed);
             return geometry;
 
             void ArcTo(double x, double y)
