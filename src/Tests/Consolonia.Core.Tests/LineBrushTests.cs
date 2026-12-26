@@ -42,12 +42,12 @@ namespace Consolonia.Core.Tests
         [Test]
         public void SnapshotCopiesTheLineStyles()
         {
-            var lineStyles = new LineStyles(LineStyle.SingleLine);
+            var lineStyles = new LineStyles(LineStyle.Thin);
             var lineBrush = new LineBrush { Brush = Brushes.Black, LineStyle = lineStyles };
 
             lineStyles.Top = LineStyle.Bold;
 
-            Assert.AreEqual(LineStyle.SingleLine, lineBrush.Snapshot.LineStyle.Top);
+            Assert.AreEqual(LineStyle.Thin, lineBrush.Snapshot.LineStyle.Top);
             Assert.AreNotSame(lineStyles, lineBrush.Snapshot.LineStyle);
         }
 
@@ -79,7 +79,7 @@ namespace Consolonia.Core.Tests
             var lineBrush = new LineBrush
             {
                 Brush = Brushes.Black,
-                LineStyle = new LineStyles(LineStyle.SingleLine, LineStyle.SingleLine, LineStyle.SingleLine,
+                LineStyle = new LineStyles(LineStyle.Thin, LineStyle.Thin, LineStyle.Thin,
                     LineStyle.EdgeWide)
             };
 

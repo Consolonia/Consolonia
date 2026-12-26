@@ -7,28 +7,100 @@ namespace Consolonia.Core.Drawing.PixelBufferImplementation
     /// <summary>
     ///     https://en.wikipedia.org/wiki/Box-drawing_character
     /// </summary>
+    /// <remarks>
+    ///     Each group of four bits is up, right, down, left. The lowest group says which lines there are, the next
+    ///     which of them are double, and the third which are bold. The highest four bits are flags.
+    /// </remarks>
     public static class BoxPattern
     {
         public const char Min = '─'; //0x2500
         public const char Max = '╵'; //0x257F
 
-        // all 0bXXXX_0000 are special values
-        public const char BoldChar = '█';
-        public const byte BoldPattern = 0b0001_0000;
+        public const char BlockChar = '█';
 
-        // the square corner pattern, shifted into the high bits
-        public const byte RoundedTopLeftPattern = 0b0110_0000;
-        public const byte RoundedTopRightPattern = 0b0011_0000;
-        public const byte RoundedBottomRightPattern = 0b1001_0000;
-        public const byte RoundedBottomLeftPattern = 0b1100_0000;
+        public const ushort DashedFlag = 0b0001_0000_0000_0000;
+        public const ushort DottedFlag = 0b0010_0000_0000_0000;
+
+        /// <summary>Only for a corner. The other bits keep the square corner.</summary>
+        public const ushort RoundedFlag = 0b0100_0000_0000_0000;
+
+        /// <summary>A solid block. It has lines only together with <see cref="RoundedFlag" />.</summary>
+        public const ushort BlockPattern = 0b1000_0000_0000_0000;
 
         public const char EmptyChar = char.MinValue;
-        public const byte EmptyPattern = 0b0;
+        public const ushort EmptyPattern = 0b0;
+
+        private const int DoubleShift = 4;
+        private const int BoldShift = 8;
+        private const ushort LinesMask = 0b0000_1111_1111_1111;
+        private const ushort DashMask = DashedFlag | DottedFlag;
+
+        // the row is which lines there are, the column which of them are bold
+        private static readonly string[] BoldChars =
+        [
+            "                ",
+            "─━              ",
+            "│ ┃             ",
+            "┐┑┒┓            ",
+            "─   ━           ",
+            "─╾  ╼━          ",
+            "┌ ┎ ┍ ┏         ",
+            "┬┭┰┱┮┯┲┳        ",
+            "│       ┃       ",
+            "┘┙      ┚┛      ",
+            "│ ╽     ╿ ┃     ",
+            "┤┥┧┪    ┦┩┨┫    ",
+            "└   ┕   ┖   ┗   ",
+            "┴┵  ┶┷  ┸┹  ┺┻  ",
+            "├ ┟ ┝ ┢ ┞ ┠ ┡ ┣ ",
+            "┼┽╁╅┾┿╆╈╀╃╂╉╄╇╊╋"
+        ];
 
         /// <summary>
         ///     https://en.wikipedia.org/wiki/Code_page_437
         /// </summary>
-        public static char GetBoxChar(byte upRightDownLeft)
+        public static char GetBoxChar(ushort pattern)
+        {
+            if ((pattern & RoundedFlag) != 0)
+                return GetRoundedChar(pattern);
+
+            if (pattern == BlockPattern)
+                return BlockChar;
+
+            int lines = pattern & 0b1111;
+            int bold = (pattern >> BoldShift) & 0b1111;
+
+            if ((pattern & DashMask) != 0 && (lines & 0b0101) * (lines & 0b1010) == 0)
+                return GetDashedChar(pattern, (lines & 0b1010) != 0, bold != 0);
+
+            if (bold != 0)
+                // Unicode has no junctions of bold and double lines, so the double ones become bold
+                return BoldChars[lines][bold | ((pattern >> DoubleShift) & 0b1111)];
+
+            return GetThinOrDoubleChar((byte)pattern);
+        }
+
+        private static char GetRoundedChar(ushort pattern)
+        {
+            bool isBlock = (pattern & BlockPattern) != 0;
+            return (pattern & 0b1111) switch
+            {
+                0b0110 => isBlock ? '▟' : '╭',
+                0b0011 => isBlock ? '▙' : '╮',
+                0b1001 => isBlock ? '▛' : '╯',
+                0b1100 => isBlock ? '▜' : '╰',
+                _ => throw new InvalidOperationException(GetMaskText(pattern))
+            };
+        }
+
+        private static char GetDashedChar(ushort pattern, bool vertical, bool bold)
+        {
+            if ((pattern & DashedFlag) != 0)
+                return vertical ? bold ? '┇' : '┆' : bold ? '┅' : '┄';
+            return vertical ? bold ? '┋' : '┊' : bold ? '┉' : '┈';
+        }
+
+        private static char GetThinOrDoubleChar(byte upRightDownLeft)
         {
             //DOS line draw characters are not ordered in any programmatic manner, and calculating a particular character shape needs to use a look-up table. from https://en.wikipedia.org/wiki/Box-drawing_character
 
@@ -59,12 +131,7 @@ namespace Consolonia.Core.Drawing.PixelBufferImplementation
                 {
                     return upRightDownLeft switch
                     {
-                        EmptyPattern => char.MinValue,
-                        BoldPattern => '█',
-                        RoundedTopLeftPattern => '╭',
-                        RoundedTopRightPattern => '╮',
-                        RoundedBottomRightPattern => '╯',
-                        RoundedBottomLeftPattern => '╰',
+                        0 => EmptyChar,
                         0b0000_1001 => '┘',
                         0b1000_1001 => '╜',
                         0b0001_1001 => '╛',
@@ -106,34 +173,31 @@ namespace Consolonia.Core.Drawing.PixelBufferImplementation
         /// <summary>
         ///     Merge 2 patterns together. Aka, Left + Top => TopLeft
         /// </summary>
-        /// <remarks>A rounded corner that meets another line becomes square.</remarks>
+        /// <remarks>
+        ///     A rounded corner that meets another line becomes square, and a block covers everything. In each
+        ///     direction bold wins over double, and double over thin.
+        /// </remarks>
         /// <param name="boxPattern"></param>
         /// <param name="overlayPattern"></param>
         /// <returns></returns>
-        public static byte Merge(byte boxPattern, byte overlayPattern)
+        public static ushort Merge(ushort boxPattern, ushort overlayPattern)
         {
             if (overlayPattern == EmptyPattern)
                 return boxPattern;
-
-            if (overlayPattern == BoldPattern || boxPattern == BoldPattern)
-                return BoldPattern;
 
             // redrawing the same corner is not an intersection
             if (boxPattern == overlayPattern)
                 return boxPattern;
 
-            return (byte)(ToSquare(boxPattern) | ToSquare(overlayPattern));
-        }
+            int merged = boxPattern | overlayPattern;
+            if ((merged & BlockPattern) != 0)
+                return BlockPattern;
 
-        private static bool IsRounded(byte pattern)
-        {
-            return pattern is RoundedTopLeftPattern or RoundedTopRightPattern
-                or RoundedBottomRightPattern or RoundedBottomLeftPattern;
-        }
+            int lines = merged & LinesMask;
+            lines &= ~((lines >> (BoldShift - DoubleShift)) & (0b1111 << DoubleShift));
 
-        private static byte ToSquare(byte pattern)
-        {
-            return IsRounded(pattern) ? (byte)(pattern >> 4) : pattern;
+            // a solid line fills the gaps of a dashed one
+            return (ushort)(lines | (boxPattern & overlayPattern & DashMask));
         }
 
         /// <summary>
@@ -141,16 +205,28 @@ namespace Consolonia.Core.Drawing.PixelBufferImplementation
         /// </summary>
         /// <remarks>This is only called by debugger visualizer</remarks>
         /// <param name="mask">mask for '╟'</param>
-        /// <returns>"DU,DD,SR" meaning Double Up, Double Down, Single Right</returns>
-        public static string GetMaskText(byte mask)
+        /// <returns>"DU,DD,SR" meaning Double Up, Double Down, Single Right. B is bold.</returns>
+        public static string GetMaskText(ushort mask)
         {
             if (mask == EmptyPattern)
                 return string.Empty;
-            if (IsRounded(mask))
-                return string.Join(',', GetSubMaskSegments("R", ToSquare(mask)));
-            IEnumerable<string> segments = GetSubMaskSegments("D", (byte)(mask >> 4))
-                .Concat(GetSubMaskSegments("S", (byte)(mask & 0b0000_1111)));
+            IEnumerable<string> segments = GetFlagSegments(mask)
+                .Concat(GetSubMaskSegments("B", (byte)((mask >> BoldShift) & 0b1111)))
+                .Concat(GetSubMaskSegments("D", (byte)((mask >> DoubleShift) & 0b1111)))
+                .Concat(GetSubMaskSegments("S", (byte)(mask & 0b1111)));
             return string.Join(',', segments);
+        }
+
+        private static IEnumerable<string> GetFlagSegments(ushort mask)
+        {
+            if ((mask & BlockPattern) != 0)
+                yield return "Block";
+            if ((mask & RoundedFlag) != 0)
+                yield return "Rounded";
+            if ((mask & DashedFlag) != 0)
+                yield return "Dashed";
+            if ((mask & DottedFlag) != 0)
+                yield return "Dotted";
         }
 
         private static IEnumerable<string> GetSubMaskSegments(string prefix, byte mask)

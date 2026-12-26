@@ -124,7 +124,7 @@ namespace Consolonia.Core.Drawing
         }
 
         /// <summary>
-        ///     Draw a rectangle. Only <see cref="LineStyle.SingleLine" /> edges can have rounded corners.
+        ///     Draw a rectangle. Double and edge lines have no rounded corners.
         /// </summary>
         /// <remarks>
         ///     NOTE: Rect in avalonia has interesting semantics
@@ -269,10 +269,14 @@ namespace Consolonia.Core.Drawing
                 DrawStyledLine(right, RectangleLinePosition.Right, lineStyles.Right, brush, bounds, topRight,
                     bottomRight);
 
-            DrawRoundedCorner(topLeft, top.PStart, BoxPattern.RoundedTopLeftPattern);
-            DrawRoundedCorner(topRight, top.PEnd, BoxPattern.RoundedTopRightPattern);
-            DrawRoundedCorner(bottomRight, bottom.PEnd, BoxPattern.RoundedBottomRightPattern);
-            DrawRoundedCorner(bottomLeft, bottom.PStart, BoxPattern.RoundedBottomLeftPattern);
+            DrawRoundedCorner(topLeft, top.PStart, HorizontalStartPattern, VerticalStartPattern, lineStyles.Top,
+                lineStyles.Left);
+            DrawRoundedCorner(topRight, top.PEnd, HorizontalEndPattern, VerticalStartPattern, lineStyles.Top,
+                lineStyles.Right);
+            DrawRoundedCorner(bottomRight, bottom.PEnd, HorizontalEndPattern, VerticalEndPattern, lineStyles.Bottom,
+                lineStyles.Right);
+            DrawRoundedCorner(bottomLeft, bottom.PStart, HorizontalStartPattern, VerticalEndPattern,
+                lineStyles.Bottom, lineStyles.Left);
             return;
 
             LineEnd GetLineEnd(bool rounded, bool hasHorizontal, bool hasVertical, LineStyle horizontalStyle,
@@ -281,21 +285,38 @@ namespace Consolonia.Core.Drawing
                 if (!hasHorizontal || !hasVertical)
                     return LineEnd.Open;
 
-                // Unicode has no other rounded corners
-                return rounded && hasRoom &&
-                       horizontalStyle == LineStyle.SingleLine && verticalStyle == LineStyle.SingleLine
+                return rounded && hasRoom && CanRound(horizontalStyle, verticalStyle)
                     ? LineEnd.RoundedCorner
                     : LineEnd.Corner;
             }
 
-            void DrawRoundedCorner(LineEnd lineEnd, Point position, byte pattern)
+            void DrawRoundedCorner(LineEnd lineEnd, Point position, byte horizontal, byte vertical,
+                LineStyle horizontalStyle, LineStyle verticalStyle)
             {
                 if (lineEnd != LineEnd.RoundedCorner)
                     return;
 
                 var head = position.ToPixelPoint();
-                var symbol = new Symbol(pattern);
+                int square = horizontalStyle == LineStyle.Block
+                    ? BoxPattern.BlockPattern | horizontal | vertical
+                    : BoxPattern.Merge(GetBoxPatternFromLineStyle(horizontal, horizontalStyle),
+                        GetBoxPatternFromLineStyle(vertical, verticalStyle));
+                var symbol = new Symbol((ushort)(square | BoxPattern.RoundedFlag));
                 DrawLineSymbolAndMoveHead(ref head, false, in symbol, brush, bounds, 1);
+            }
+        }
+
+        private static bool CanRound(LineStyle horizontalStyle, LineStyle verticalStyle)
+        {
+            if (horizontalStyle == LineStyle.Block || verticalStyle == LineStyle.Block)
+                return horizontalStyle == verticalStyle;
+
+            return HasArc(horizontalStyle) && HasArc(verticalStyle);
+
+            // Unicode has only thin arcs. They connect to bold lines too, but not to double ones.
+            static bool HasArc(LineStyle lineStyle)
+            {
+                return lineStyle is not (LineStyle.DoubleLine or LineStyle.Edge or LineStyle.EdgeWide);
             }
         }
 
@@ -503,7 +524,7 @@ namespace Consolonia.Core.Drawing
 
             // edge characters depend on the side of the box, which a standalone line does not have
             if (linePosition == RectangleLinePosition.Unknown && lineStyle is LineStyle.Edge or LineStyle.EdgeWide)
-                lineStyle = LineStyle.SingleLine;
+                lineStyle = LineStyle.Thin;
 
             DrawStyledLine(line, linePosition, lineStyle, lineBrush, CurrentClip);
         }
@@ -681,16 +702,26 @@ namespace Consolonia.Core.Drawing
         }
 
 
-        private static byte GetBoxPatternFromLineStyle(byte pattern, LineStyle lineStyle)
+        private static ushort GetBoxPatternFromLineStyle(byte pattern, LineStyle lineStyle)
         {
             switch (lineStyle)
             {
-                case LineStyle.SingleLine:
+                case LineStyle.Thin:
                     return pattern;
                 case LineStyle.DoubleLine:
-                    return (byte)((pattern << 4) | pattern);
+                    return (ushort)((pattern << 4) | pattern);
                 case LineStyle.Bold:
-                    return BoxPattern.BoldPattern;
+                    return (ushort)((pattern << 8) | pattern);
+                case LineStyle.Block:
+                    return BoxPattern.BlockPattern;
+                case LineStyle.ThinDashed:
+                    return (ushort)(BoxPattern.DashedFlag | pattern);
+                case LineStyle.ThinDotted:
+                    return (ushort)(BoxPattern.DottedFlag | pattern);
+                case LineStyle.BoldDashed:
+                    return (ushort)(BoxPattern.DashedFlag | (pattern << 8) | pattern);
+                case LineStyle.BoldDotted:
+                    return (ushort)(BoxPattern.DottedFlag | (pattern << 8) | pattern);
                 default:
                     throw new ArgumentOutOfRangeException(nameof(lineStyle), lineStyle, null);
             }

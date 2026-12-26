@@ -16,10 +16,10 @@
                 </Border>
                 <Border BorderThickness="1">
                     <Border.BorderBrush>
-                        <console:LineBrush LineStyle="SingleLine"
+                        <console:LineBrush LineStyle="Thin"
                                            Brush="Green" />
                     </Border.BorderBrush>
-                    <TextBlock Text="LineStyle=SingleLine"
+                    <TextBlock Text="LineStyle=Thin"
                                Background="{DynamicResource SystemControlBackgroundBaseMediumBrush}" />
                 </Border>
                 <Border BorderThickness="1">
@@ -54,14 +54,98 @@
                     <TextBlock Text="LineStyle=Bold"
                                Background="{DynamicResource SystemControlBackgroundBaseMediumBrush}" />
                 </Border>
+                <Border BorderThickness="1">
+                    <Border.BorderBrush>
+                        <console:LineBrush LineStyle="Block"
+                                           Brush="DarkGray" />
+                    </Border.BorderBrush>
+                    <TextBlock Text="LineStyle=Block"
+                               Background="{DynamicResource SystemControlBackgroundBaseMediumBrush}" />
+                </Border>
+                <Border BorderThickness="1">
+                    <Border.BorderBrush>
+                        <console:LineBrush LineStyle="ThinDashed"
+                                           Brush="Green" />
+                    </Border.BorderBrush>
+                    <TextBlock Text="LineStyle=ThinDashed"
+                               Background="{DynamicResource SystemControlBackgroundBaseMediumBrush}" />
+                </Border>
+                <Border BorderThickness="1">
+                    <Border.BorderBrush>
+                        <console:LineBrush LineStyle="ThinDotted"
+                                           Brush="Green" />
+                    </Border.BorderBrush>
+                    <TextBlock Text="LineStyle=ThinDotted"
+                               Background="{DynamicResource SystemControlBackgroundBaseMediumBrush}" />
+                </Border>
+                <Border BorderThickness="1">
+                    <Border.BorderBrush>
+                        <console:LineBrush LineStyle="BoldDashed"
+                                           Brush="DarkGray" />
+                    </Border.BorderBrush>
+                    <TextBlock Text="LineStyle=BoldDashed"
+                               Background="{DynamicResource SystemControlBackgroundBaseMediumBrush}" />
+                </Border>
+                <Border BorderThickness="1">
+                    <Border.BorderBrush>
+                        <console:LineBrush LineStyle="BoldDotted"
+                                           Brush="DarkGray" />
+                    </Border.BorderBrush>
+                    <TextBlock Text="LineStyle=BoldDotted"
+                               Background="{DynamicResource SystemControlBackgroundBaseMediumBrush}" />
+                </Border>
+            </WrapPanel>
+            <WrapPanel>
+                <Border BorderThickness="1"
+                        CornerRadius="1">
+                    <Border.BorderBrush>
+                        <console:LineBrush LineStyle="Bold"
+                                           Brush="DarkGray" />
+                    </Border.BorderBrush>
+                    <TextBlock Text="Rounded Bold"
+                               Background="{DynamicResource SystemControlBackgroundBaseMediumBrush}" />
+                </Border>
+                <Border BorderThickness="1"
+                        CornerRadius="1">
+                    <Border.BorderBrush>
+                        <console:LineBrush LineStyle="Block"
+                                           Brush="DarkGray" />
+                    </Border.BorderBrush>
+                    <TextBlock Text="Rounded Block"
+                               Background="{DynamicResource SystemControlBackgroundBaseMediumBrush}" />
+                </Border>
+                <Border BorderThickness="1"
+                        CornerRadius="1">
+                    <Border.BorderBrush>
+                        <console:LineBrush LineStyle="ThinDashed"
+                                           Brush="Green" />
+                    </Border.BorderBrush>
+                    <TextBlock Text="Rounded ThinDashed"
+                               Background="{DynamicResource SystemControlBackgroundBaseMediumBrush}" />
+                </Border>
+                <Panel Width="12">
+                    <Border BorderThickness="1"
+                            BorderBrush="Gray">
+                        <TextBlock Margin="0 2 0 0"
+                                   Text="Thin" />
+                    </Border>
+                    <Border BorderThickness="1"
+                            VerticalAlignment="Top">
+                        <Border.BorderBrush>
+                            <console:LineBrush LineStyle="Bold"
+                                               Brush="Gray" />
+                        </Border.BorderBrush>
+                        <TextBlock Text="Bold" />
+                    </Border>
+                </Panel>
             </WrapPanel>
             <WrapPanel>
                 <Border BorderThickness="1">
                     <Border.BorderBrush>
-                        <console:LineBrush LineStyle="SingleLine SingleLine DoubleLine DoubleLine"
+                        <console:LineBrush LineStyle="Thin Thin DoubleLine DoubleLine"
                                            Brush="DarkGreen" />
                     </Border.BorderBrush>
-                    <TextBlock Text="LineStyle=SingleLine SingleLine DoubleLine DoubleLine"
+                    <TextBlock Text="LineStyle=Thin Thin DoubleLine DoubleLine"
                                Background="{DynamicResource SystemControlBackgroundBaseMediumBrush}" />
                 </Border>
                 <Border BorderThickness="1">
@@ -91,7 +175,7 @@
                         Margin="0 1 0 0"
                         VerticalAlignment="Top">
                     <Border.BorderBrush>
-                        <console:LineBrush LineStyle="SingleLine"
+                        <console:LineBrush LineStyle="Thin"
                                            Brush="Green" />
                     </Border.BorderBrush>
                     <TextBlock Text="No top" />
@@ -100,7 +184,7 @@
                         CornerRadius="1"
                         VerticalAlignment="Top">
                     <Border.BorderBrush>
-                        <console:LineBrush LineStyle="SingleLine"
+                        <console:LineBrush LineStyle="Thin"
                                            Brush="Green" />
                     </Border.BorderBrush>
                     <TextBlock Text="No bottom" />
@@ -109,7 +193,7 @@
                         Margin="1 0 0 0"
                         VerticalAlignment="Top">
                     <Border.BorderBrush>
-                        <console:LineBrush LineStyle="SingleLine"
+                        <console:LineBrush LineStyle="Thin"
                                            Brush="Green" />
                     </Border.BorderBrush>
                     <TextBlock Text="No left" />
@@ -118,7 +202,7 @@
                         Margin="0 0 1 0"
                         VerticalAlignment="Top">
                     <Border.BorderBrush>
-                        <console:LineBrush LineStyle="SingleLine"
+                        <console:LineBrush LineStyle="Thin"
                                            Brush="Green" />
                     </Border.BorderBrush>
                     <TextBlock Text="No right" />
@@ -128,7 +212,7 @@
                 <Border BorderThickness="1"
                         CornerRadius="1">
                     <Border.BorderBrush>
-                        <console:LineBrush LineStyle="SingleLine"
+                        <console:LineBrush LineStyle="Thin"
                                            Brush="Green" />
                     </Border.BorderBrush>
                     <TextBlock Text="CornerRadius=1" />
@@ -136,7 +220,7 @@
                 <Border BorderThickness="1"
                         CornerRadius="1 0 1 0">
                     <Border.BorderBrush>
-                        <console:LineBrush LineStyle="SingleLine"
+                        <console:LineBrush LineStyle="Thin"
                                            Brush="Green" />
                     </Border.BorderBrush>
                     <TextBlock Text="CornerRadius=1 0 1 0" />
