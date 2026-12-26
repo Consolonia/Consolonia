@@ -564,7 +564,7 @@ namespace Consolonia.Core.Drawing
         private void DrawEdgeLine(Line line, RectangleLinePosition linePosition, LineStyle lineStyle, IBrush brush,
             PixelRect gradientBounds, LineEnd start, LineEnd end)
         {
-            if (line.Length == 0 && (start != LineEnd.Open || end != LineEnd.Open))
+            if (line.Length == 0 && start != LineEnd.Open && end != LineEnd.Open)
                 return;
             Symbol startSymbol;
             Symbol middleSymbol;
@@ -607,7 +607,8 @@ namespace Consolonia.Core.Drawing
             int length = line.Length;
             if (length == 0)
             {
-                DrawLineSymbolAndMoveHead(ref head, line.Vertical, in middleSymbol, brush, gradientBounds, 1);
+                Symbol symbol = start == LineEnd.Open ? endSymbol : startSymbol;
+                DrawLineSymbolAndMoveHead(ref head, line.Vertical, in symbol, brush, gradientBounds, 1);
                 return;
             }
 
