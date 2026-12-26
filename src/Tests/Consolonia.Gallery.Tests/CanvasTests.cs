@@ -1,4 +1,5 @@
 using System.Threading.Tasks;
+using Consolonia.Core.Drawing.PixelBufferImplementation;
 using Consolonia.Gallery.Tests.Base;
 using Consolonia.NUnit;
 using NUnit.Framework;
@@ -6,8 +7,12 @@ using NUnit.Framework;
 namespace Consolonia.Gallery.Tests
 {
     [TestFixture]
-    internal class CanvasTests : GalleryTestsBaseBase
+    internal class CanvasTests : SkiaGalleryTestsBase
     {
+        public CanvasTests() : base(new PixelBufferSize(130, 40), false)
+        {
+        }
+
         [Test]
         public async Task DrawsHorizontalAndVerticalLines()
         {

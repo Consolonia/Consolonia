@@ -56,7 +56,7 @@ namespace Consolonia.Core.Drawing
         ///     The colors are split into a foreground group and a background group. The cell uses the block
         ///     character that draws the foreground quadrants.
         /// </summary>
-        private static Pixel FromQuadrants(BgraColor topLeft, BgraColor topRight, BgraColor bottomLeft,
+        internal static Pixel FromQuadrants(BgraColor topLeft, BgraColor topRight, BgraColor bottomLeft,
             BgraColor bottomRight, bool complexEmoji)
         {
             Span<BgraColor> quadPixelColors = [topLeft, topRight, bottomLeft, bottomRight];

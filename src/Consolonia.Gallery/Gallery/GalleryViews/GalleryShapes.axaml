@@ -1,0 +1,252 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Consolonia.Gallery.Gallery.GalleryViews.GalleryShapes">
+    <UserControl.Styles>
+        <Style Selector="WrapPanel > StackPanel">
+            <Setter Property="Margin"
+                    Value="0,0,2,1" />
+        </Style>
+        <Style Selector="WrapPanel Panel.shape">
+            <Setter Property="Width"
+                    Value="16" />
+            <Setter Property="Height"
+                    Value="7" />
+            <Setter Property="HorizontalAlignment"
+                    Value="Left" />
+            <Setter Property="ClipToBounds"
+                    Value="True" />
+            <Setter Property="Background"
+                    Value="LightBlue" />
+        </Style>
+        <Style Selector="WrapPanel.bitmap Panel.shape">
+            <Setter Property="CacheMode"
+                    Value="BitmapCache" />
+        </Style>
+    </UserControl.Styles>
+    <DockPanel>
+        <StackPanel DockPanel.Dock="Top"
+                    Orientation="Horizontal"
+                    Spacing="2">
+            <ToggleSwitch x:Name="UseBitmap"
+                          OnContent="UseBitmap=TRUE"
+                          OffContent="UseBitmap=FALSE" />
+            <TextBlock Text="Rotate" />
+            <Slider x:Name="Angle"
+                    Width="37"
+                    Minimum="0"
+                    Maximum="360"
+                    SmallChange="5"
+                    LargeChange="45"
+                    TickFrequency="5"
+                    IsSnapToTickEnabled="True" />
+            <TextBlock Text="{Binding #Angle.Value, StringFormat={}{0:0}°}" />
+        </StackPanel>
+        <ScrollViewer>
+            <WrapPanel x:Name="Tiles"
+                       Classes.bitmap="{Binding #UseBitmap.IsChecked}">
+                <StackPanel>
+                    <TextBlock Text="Line" />
+                    <Panel Classes="shape">
+                        <Panel Classes="turn">
+                            <Line StartPoint="2,1" EndPoint="13,1" Stroke="Red" StrokeThickness="1" />
+                            <Line StartPoint="4,3" EndPoint="4,6" Stroke="Blue" StrokeThickness="1" />
+                        </Panel>
+                    </Panel>
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock Text="Diagonal Line" />
+                    <Panel Classes="shape">
+                        <Panel Classes="turn">
+                            <Line StartPoint="2,1" EndPoint="14,6" Stroke="Red" StrokeThickness="1" />
+                            <Line StartPoint="14,1" EndPoint="2,6" Stroke="Blue" StrokeThickness="0.3" />
+                        </Panel>
+                    </Panel>
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock Text="Rectangle" />
+                    <Panel Classes="shape">
+                        <Panel Classes="turn">
+                            <Rectangle Margin="2,1" Fill="Gold" />
+                        </Panel>
+                    </Panel>
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock Text="Ellipse" />
+                    <Panel Classes="shape">
+                        <Panel Classes="turn">
+                            <Ellipse Margin="2,0.5" Fill="Teal" Stroke="White" StrokeThickness="0.5" />
+                        </Panel>
+                    </Panel>
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock Text="Arc" />
+                    <Panel Classes="shape">
+                        <Panel Classes="turn">
+                            <Arc Margin="2,0.5" StartAngle="150" SweepAngle="240" Stroke="Red" StrokeThickness="1" />
+                        </Panel>
+                    </Panel>
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock Text="Sector" />
+                    <Panel Classes="shape">
+                        <Panel Classes="turn">
+                            <Sector Margin="2,0.5" StartAngle="30" SweepAngle="300" Fill="Gold" Stroke="Black" StrokeThickness="0.3" />
+                        </Panel>
+                    </Panel>
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock Text="Polyline" />
+                    <Panel Classes="shape">
+                        <Panel Classes="turn">
+                            <Polyline Points="1,4 5,4 6,2 7,5.5 8.5,1 10,6 11,4 15,4" Stroke="Brown" StrokeThickness="0.4" />
+                        </Panel>
+                    </Panel>
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock Text="Polygon" />
+                    <Panel Classes="shape">
+                        <Panel Classes="turn">
+                            <Polygon Points="8,0.5 12.5,6.5 1,2.7 15,2.7 3.5,6.5" Fill="Violet" Stroke="DarkBlue" StrokeThickness="0.2" />
+                        </Panel>
+                    </Panel>
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock Text="Path" />
+                    <Panel Classes="shape">
+                        <Panel Classes="turn">
+                            <Path Data="M 1.5,3.5 c 0,0 6.2,0 6.2,-3 c 0,0 6.2,0 6.2,3 h -6.2 v 3 Z" Fill="Orange" />
+                        </Panel>
+                    </Panel>
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock Text="CombinedGeometry" />
+                    <Panel Classes="shape">
+                        <Panel Classes="turn">
+                            <Path Fill="Teal">
+                                <Path.Data>
+                                    <CombinedGeometry GeometryCombineMode="Exclude">
+                                        <CombinedGeometry.Geometry1>
+                                            <EllipseGeometry Rect="2,0.5,12,6" />
+                                        </CombinedGeometry.Geometry1>
+                                        <CombinedGeometry.Geometry2>
+                                            <EllipseGeometry Rect="6,0,12,6" />
+                                        </CombinedGeometry.Geometry2>
+                                    </CombinedGeometry>
+                                </Path.Data>
+                            </Path>
+                        </Panel>
+                    </Panel>
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock Text="GeometryGroup" />
+                    <Panel Classes="shape">
+                        <Panel Classes="turn">
+                            <Path Fill="Purple">
+                                <Path.Data>
+                                    <GeometryGroup>
+                                        <EllipseGeometry Rect="2,0.5,12,6" />
+                                        <RectangleGeometry Rect="6,2,4,3" />
+                                    </GeometryGroup>
+                                </Path.Data>
+                            </Path>
+                        </Panel>
+                    </Panel>
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock Text="Overlapping shapes" />
+                    <Panel Classes="shape">
+                        <Panel Classes="turn">
+                            <Rectangle Margin="1,0.5,7,2.5" Fill="Gold" />
+                            <Ellipse Margin="4,1,4,1" Fill="#A000A0A0" Stroke="Teal" StrokeThickness="0.3" />
+                            <Polygon Points="10,1 15,6 7,6" Fill="#A0FF0000" />
+                            <Line StartPoint="1,6.5" EndPoint="15,0.5" Stroke="DarkBlue" StrokeThickness="0.5" />
+                        </Panel>
+                    </Panel>
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock Text="Shapes over text" />
+                    <Panel Classes="shape">
+                        <Panel Classes="turn">
+                            <TextBlock Text="The quick brown fox jumps over the lazy dog and then it runs away" TextWrapping="Wrap" />
+                            <Ellipse Margin="5,1.5,1,1.5" Fill="#A000A0A0" />
+                            <Line StartPoint="1,6.5" EndPoint="15,0.5" Stroke="Red" StrokeThickness="0.4" />
+                        </Panel>
+                    </Panel>
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock Text="Text over shapes" />
+                    <Panel Classes="shape">
+                        <Panel Classes="turn">
+                            <Ellipse Margin="1,0.5" Fill="Teal" />
+                            <TextBlock Text="Hello World!" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Panel>
+                    </Panel>
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock Text="Image" />
+                    <Panel Classes="shape">
+                        <Panel Classes="turn">
+                            <Image Width="12" Height="6" Stretch="Fill" Source="/Resources/happy.png" />
+                        </Panel>
+                    </Panel>
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock Text="Clipped Image" />
+                    <Panel Classes="shape">
+                        <Panel Classes="turn">
+                            <Image Width="12" Height="6" Stretch="Fill" Source="/Resources/happy.png"
+                                   Clip="M 6,0 L 12,3 6,6 0,3 Z" />
+                        </Panel>
+                    </Panel>
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock Text="Clipped container" />
+                    <Panel Classes="shape">
+                        <Panel Classes="turn">
+                            <Border Background="DarkBlue">
+                                <Border.Clip>
+                                    <EllipseGeometry Rect="1,0.5,14,6" />
+                                </Border.Clip>
+                                <TextBlock Text="Everything in here is clipped to an ellipse, text included, as pixels" TextWrapping="Wrap" Foreground="White" />
+                            </Border>
+                        </Panel>
+                    </Panel>
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock Text="TextBlock" />
+                    <Panel Classes="shape">
+                        <Panel Classes="turn">
+                            <TextBlock Text="Hello World!" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Panel>
+                    </Panel>
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock Text="Scaled TextBlock" />
+                    <Panel Classes="shape">
+                        <Panel Classes="turn">
+                            <TextBlock Text="Big" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       RenderTransform="scale(3)" />
+                        </Panel>
+                    </Panel>
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock Text="Button" />
+                    <Panel Classes="shape">
+                        <Panel Classes="turn">
+                            <Button Content="Clicks: 0" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                    Click="OnButtonClick" />
+                        </Panel>
+                    </Panel>
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock Text="CheckBox" />
+                    <Panel Classes="shape">
+                        <Panel Classes="turn">
+                            <CheckBox Content="Check" IsChecked="True" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Panel>
+                    </Panel>
+                </StackPanel>
+            </WrapPanel>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

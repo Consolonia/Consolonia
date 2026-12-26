@@ -55,11 +55,15 @@ namespace Consolonia.Core.Drawing
 
         public void DrawLine(IPen pen, Point p1, Point p2)
         {
+            if (TryDrawLineAsPixels(pen, p1, p2)) return;
+
             DrawLineInternal(pen, Line.CreateMyLine(p1, p2));
         }
 
         public void DrawGeometry(IBrush brush, IPen pen, IGeometryImpl geometry)
         {
+            if (TryDrawGeometryAsPixels(brush, pen, geometry)) return;
+
             switch (geometry)
             {
                 case Rectangle myRectangle:
@@ -82,7 +86,7 @@ namespace Consolonia.Core.Drawing
                     else
                         DrawRectangle(fillBrush, pen, roundedRectangle);
                     break;
-                case StreamGeometryImpl streamGeometry:
+                case StreamGeometryImpl { HasCurves: false } streamGeometry:
                 {
                     // if we have fills to do and a brush with opacity
                     if (brush != null &&
@@ -140,7 +144,8 @@ namespace Consolonia.Core.Drawing
         /// <exception cref="NotImplementedException"></exception>
         public void DrawRectangle(IBrush brush, IPen pen, RoundedRect roundedRect, BoxShadows boxShadows = new())
         {
-            if (roundedRect.Rect.IsEmpty()) return;
+            if (roundedRect.Rect.IsEmpty() ||
+                TryDrawRectangleAsPixels(brush, pen, roundedRect, boxShadows)) return;
 
             Rect rect = roundedRect.Rect;
             RoundedCorners corners = RoundedCorners.From(roundedRect);

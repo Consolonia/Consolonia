@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Avalonia;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
@@ -16,14 +17,23 @@ namespace Consolonia.Core.Drawing
     {
         private readonly IPlatformRenderInterface _fallback;
 
-        internal ConsoloniaRenderInterface(IPlatformRenderInterface fallback)
+        internal ConsoloniaRenderInterface(IPlatformRenderInterface fallback, IFontManagerImpl fonts = null)
         {
             _fallback = fallback;
+            if (fallback != null && fonts != null)
+                PixelFont = new PixelFont(fonts, fallback);
         }
+
+        internal IPlatformRenderInterface Fallback => _fallback;
+
+        /// <summary>Draws text as pixels, or null if the fallback renderer has no fonts.</summary>
+        internal PixelFont PixelFont { get; }
 
         public IGeometryImpl CreateEllipseGeometry(Rect rect)
         {
-            throw new NotImplementedException();
+            return _fallback != null
+                ? new PixelGeometry(_fallback.CreateEllipseGeometry(rect))
+                : throw new NotImplementedException();
         }
 
         public IGeometryImpl CreateLineGeometry(Point p1, Point p2)
@@ -38,17 +48,28 @@ namespace Consolonia.Core.Drawing
 
         public IStreamGeometryImpl CreateStreamGeometry()
         {
-            return new StreamGeometryImpl();
+            return new StreamGeometryImpl(_fallback?.CreateStreamGeometry());
         }
 
         public IGeometryImpl CreateGeometryGroup(FillRule fillRule, IReadOnlyList<IGeometryImpl> children)
         {
-            throw new NotImplementedException();
+            return _fallback != null
+                ? new PixelGeometry(_fallback.CreateGeometryGroup(fillRule,
+                    children.Select(child => PixelGeometry.ToFallback(child, _fallback)).ToArray()))
+                : throw new NotImplementedException();
         }
 
         public IGeometryImpl CreateCombinedGeometry(GeometryCombineMode combineMode, IGeometryImpl g1, IGeometryImpl g2)
         {
-            // only supports Avalonia's Border: the outer rectangle minus the inner one
+            IGeometryImpl pixels = _fallback?.CreateCombinedGeometry(combineMode,
+                PixelGeometry.ToFallback(g1, _fallback), PixelGeometry.ToFallback(g2, _fallback));
+
+            if (pixels != null && (combineMode != GeometryCombineMode.Exclude ||
+                                   g1 is not StreamGeometryImpl { IsBox: true } ||
+                                   g2 is not StreamGeometryImpl { IsBox: true }))
+                return new PixelGeometry(pixels);
+
+            // As characters, only Avalonia's Border is supported: the outer rectangle minus the inner one.
 
             if (combineMode != GeometryCombineMode.Exclude)
                 throw new NotImplementedException("Only GeometryCombineMode.Exclude is supported");
@@ -67,7 +88,7 @@ namespace Consolonia.Core.Drawing
                 outer.Bottom - inner.Bottom > tolerance);
             RoundedCorners corners = stream1.RoundedRectangle is { } outline ? RoundedCorners.From(outline) : default;
 
-            return StreamGeometryImpl.CreateBorder(outer, sides, corners);
+            return StreamGeometryImpl.CreateBorder(outer, sides, corners, pixels);
         }
 
         public IGeometryImpl BuildGlyphRunGeometry(GlyphRun glyphRun)
@@ -262,7 +283,7 @@ namespace Consolonia.Core.Drawing
         {
             if (graphicsApiContext != null)
                 throw new NotImplementedException("Investigate this cases");
-            return new ConsoloniaPlatformRenderInterfaceContext();
+            return new ConsoloniaPlatformRenderInterfaceContext(_fallback);
         }
 
         public bool IsSupportedBitmapPixelFormat(PixelFormat format)
