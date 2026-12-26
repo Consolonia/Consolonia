@@ -9,7 +9,7 @@ namespace Consolonia.Gallery.Tests
     [TestFixture]
     internal class BordersTests : GalleryTestsBaseBase
     {
-        public BordersTests() : base(new PixelBufferSize(150, 60))
+        public BordersTests() : base(new PixelBufferSize(150, 75))
         {
         }
 
@@ -20,33 +20,43 @@ namespace Consolonia.Gallery.Tests
                 "LineStyle   Border      CornerRadius=1",
                 "            ┌────────┐  ╭────────────╮",
                 "Thin        │ Square │  │ Rounded    │",
+                "            │        │  │            │",
                 "            └────────┘  ╰────────────╯",
-                "            ┌╌╌╌╌╌╌╌╌┐  ╭╌╌╌╌╌╌╌╌╌╌╌╌╮",
-                "ThinDashed  ╎ Square ╎  ╎ Rounded    ╎",
-                "            └╌╌╌╌╌╌╌╌┘  ╰╌╌╌╌╌╌╌╌╌╌╌╌╯",
+                "            ┌╶╶╶╶╶╶╶╶┐  ╭╶╶╶╶╶╶╶╶╶╶╶╶╮",
+                "ThinDashed  ╷ Square ╷  ╷ Rounded    ╷",
+                "            ╷        ╷  ╷            ╷",
+                "            └╶╶╶╶╶╶╶╶┘  ╰╶╶╶╶╶╶╶╶╶╶╶╶╯",
                 "            ┌┈┈┈┈┈┈┈┈┐  ╭┈┈┈┈┈┈┈┈┈┈┈┈╮",
                 "ThinDotted  ┊ Square ┊  ┊ Rounded    ┊",
+                "            ┊        ┊  ┊            ┊",
                 "            └┈┈┈┈┈┈┈┈┘  ╰┈┈┈┈┈┈┈┈┈┈┈┈╯",
                 "            ┏━━━━━━━━┓  ╭━━━━━━━━━━━━╮",
                 "Bold        ┃ Square ┃  ┃ Rounded    ┃",
+                "            ┃        ┃  ┃            ┃",
                 "            ┗━━━━━━━━┛  ╰━━━━━━━━━━━━╯",
-                "            ┏╍╍╍╍╍╍╍╍┓  ╭╍╍╍╍╍╍╍╍╍╍╍╍╮",
-                "BoldDashed  ╏ Square ╏  ╏ Rounded    ╏",
-                "            ┗╍╍╍╍╍╍╍╍┛  ╰╍╍╍╍╍╍╍╍╍╍╍╍╯",
+                "            ┏╺╺╺╺╺╺╺╺┓  ╭╺╺╺╺╺╺╺╺╺╺╺╺╮",
+                "BoldDashed  ╻ Square ╻  ╻ Rounded    ╻",
+                "            ╻        ╻  ╻            ╻",
+                "            ┗╺╺╺╺╺╺╺╺┛  ╰╺╺╺╺╺╺╺╺╺╺╺╺╯",
                 "            ┏┉┉┉┉┉┉┉┉┓  ╭┉┉┉┉┉┉┉┉┉┉┉┉╮",
                 "BoldDotted  ┋ Square ┋  ┋ Rounded    ┋",
+                "            ┋        ┋  ┋            ┋",
                 "            ┗┉┉┉┉┉┉┉┉┛  ╰┉┉┉┉┉┉┉┉┉┉┉┉╯",
                 "            ╔════════╗  ╔════════════╗",
                 "DoubleLine  ║ Square ║  ║ Square     ║",
+                "            ║        ║  ║            ║",
                 "            ╚════════╝  ╚════════════╝",
                 "            ██████████  ▟████████████▙",
                 "Block       █ Square █  █ Rounded    █",
+                "            █        █  █            █",
                 "            ██████████  ▜████████████▛",
                 "             ▁▁▁▁▁▁▁▁    ▁▁▁▁▁▁▁▁▁▁▁▁ ",
                 "Edge        ▕ Square ▏  ▕ Square     ▏",
+                "            ▕        ▏  ▕            ▏",
                 "             ▔▔▔▔▔▔▔▔    ▔▔▔▔▔▔▔▔▔▔▔▔ ",
                 "            ▗▄▄▄▄▄▄▄▄▖  ▗▄▄▄▄▄▄▄▄▄▄▄▄▖",
                 "EdgeWide    ▐ Square ▌  ▐ Square     ▌",
+                "            ▐        ▌  ▐            ▌",
                 "            ▝▀▀▀▀▀▀▀▀▘  ▝▀▀▀▀▀▀▀▀▀▀▀▀▘");
         }
 

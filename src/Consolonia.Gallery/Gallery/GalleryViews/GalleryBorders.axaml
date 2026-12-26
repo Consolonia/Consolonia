@@ -43,6 +43,8 @@
                     Value="1" />
             <Setter Property="Padding"
                     Value="1 0" />
+            <Setter Property="Height"
+                    Value="4" />
         </Style>
         <Style Selector="Grid#LineStyles > TextBlock">
             <Setter Property="VerticalAlignment"
