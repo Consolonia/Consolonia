@@ -96,7 +96,7 @@ namespace Consolonia.Core.Drawing.PixelBufferImplementation
         private static char GetDashedChar(ushort pattern, bool vertical, bool bold)
         {
             if ((pattern & DashedFlag) != 0)
-                return vertical ? bold ? '┇' : '┆' : bold ? '┅' : '┄';
+                return vertical ? bold ? '╏' : '╎' : bold ? '╍' : '╌';
             return vertical ? bold ? '┋' : '┊' : bold ? '┉' : '┈';
         }
 
