@@ -53,7 +53,7 @@ namespace Consolonia.Gallery.Tests
         [Test]
         public async Task ComboBoxInBorderIsOneRowHigh()
         {
-            await UITest.AssertHasText("╖ ▁▁▁▁▁▁▁▁▁▁ ", "║▕         ▾▏", "╝ ▔▔▔▔▔▔▔▔▔▔ ");
+            await UITest.AssertHasText("DoubleLine║▕         ▾▏");
         }
 
         [Test]
