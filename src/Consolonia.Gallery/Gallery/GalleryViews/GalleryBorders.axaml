@@ -209,6 +209,61 @@
                     <TextBlock Text="Bold" />
                 </Border>
             </Panel>
+            <WrapPanel ItemSpacing="1">
+                <Border BorderThickness="1">
+                    <Border.BorderBrush>
+                        <console:LineBrush LineStyle="DoubleLine"
+                                           Brush="Gray" />
+                    </Border.BorderBrush>
+                    <ComboBox Width="10"
+                              SelectedIndex="0">
+                        <ComboBoxItem>Item 1</ComboBoxItem>
+                        <ComboBoxItem>Item 2</ComboBoxItem>
+                        <ComboBoxItem>Item 3</ComboBoxItem>
+                        <ComboBoxItem>Item 4</ComboBoxItem>
+                    </ComboBox>
+                </Border>
+                <Border BorderThickness="1">
+                    <Border.BorderBrush>
+                        <console:LineBrush LineStyle="Edge"
+                                           Brush="Gray" />
+                    </Border.BorderBrush>
+                    <ComboBox Width="10"
+                              SelectedIndex="0">
+                        <ComboBoxItem>Item 1</ComboBoxItem>
+                        <ComboBoxItem>Item 2</ComboBoxItem>
+                        <ComboBoxItem>Item 3</ComboBoxItem>
+                        <ComboBoxItem>Item 4</ComboBoxItem>
+                    </ComboBox>
+                </Border>
+                <Border BorderThickness="1"
+                        CornerRadius="1">
+                    <Border.BorderBrush>
+                        <console:LineBrush LineStyle="Thin"
+                                           Brush="Gray" />
+                    </Border.BorderBrush>
+                    <ComboBox Width="10"
+                              SelectedIndex="0">
+                        <ComboBoxItem>Item 1</ComboBoxItem>
+                        <ComboBoxItem>Item 2</ComboBoxItem>
+                        <ComboBoxItem>Item 3</ComboBoxItem>
+                        <ComboBoxItem>Item 4</ComboBoxItem>
+                    </ComboBox>
+                </Border>
+                <Border BorderThickness="1">
+                    <Border.BorderBrush>
+                        <console:LineBrush LineStyle="Bold"
+                                           Brush="Gray" />
+                    </Border.BorderBrush>
+                    <ComboBox Width="10"
+                              SelectedIndex="0">
+                        <ComboBoxItem>Item 1</ComboBoxItem>
+                        <ComboBoxItem>Item 2</ComboBoxItem>
+                        <ComboBoxItem>Item 3</ComboBoxItem>
+                        <ComboBoxItem>Item 4</ComboBoxItem>
+                    </ComboBox>
+                </Border>
+            </WrapPanel>
             <WrapPanel>
                 <Border BorderThickness="1">
                     <Border.BorderBrush>
@@ -217,18 +272,6 @@
                     </Border.BorderBrush>
                     <TextBlock Text="LineStyle=Thin Thin DoubleLine DoubleLine"
                                Background="{DynamicResource SystemControlBackgroundBaseMediumBrush}" />
-                </Border>
-                <Border BorderThickness="1">
-                    <Border.BorderBrush>
-                        <console:LineBrush LineStyle="Edge"
-                                           Brush="Gray" />
-                    </Border.BorderBrush>
-                    <ComboBox Width="10">
-                        <ComboBoxItem>Item 1</ComboBoxItem>
-                        <ComboBoxItem>Item 2</ComboBoxItem>
-                        <ComboBoxItem>Item 3</ComboBoxItem>
-                        <ComboBoxItem>Item 4</ComboBoxItem>
-                    </ComboBox>
                 </Border>
                 <Border BorderThickness="1 0 1 1"
                         Margin="0 1 0 0"

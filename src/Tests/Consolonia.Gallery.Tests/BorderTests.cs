@@ -51,9 +51,12 @@ namespace Consolonia.Gallery.Tests
         }
 
         [Test]
-        public async Task ComboBoxInBorderIsOneRowHigh()
+        public async Task BordersAroundComboBoxes()
         {
-            await UITest.AssertHasText("DoubleLine║▕         ▾▏");
+            await UITest.AssertHasText(
+                "╔══════════╗  ▁▁▁▁▁▁▁▁▁▁  ╭──────────╮ ┏━━━━━━━━━━┓",
+                "║ Item 1  ▾║ ▕ Item 1  ▾▏ │ Item 1  ▾│ ┃ Item 1  ▾┃",
+                "╚══════════╝  ▔▔▔▔▔▔▔▔▔▔  ╰──────────╯ ┗━━━━━━━━━━┛");
         }
 
         [Test]
