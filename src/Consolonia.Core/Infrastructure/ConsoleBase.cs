@@ -40,7 +40,9 @@ namespace Consolonia.Core.Infrastructure
             if (consoleOutput is ConsoleBase)
                 throw new ArgumentException("ConsoleBase cannot be used as a console output", nameof(consoleOutput));
 
-            Console.TreatControlCAsInput = true;
+            // Not supported in the browser, where there is no Ctrl+C signal to suppress.
+            if (!OperatingSystem.IsBrowser())
+                Console.TreatControlCAsInput = true;
 
             _consoleOutput = consoleOutput;
 
