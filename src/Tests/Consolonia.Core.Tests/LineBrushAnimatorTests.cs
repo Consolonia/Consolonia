@@ -15,7 +15,7 @@ namespace Consolonia.Core.Tests
     [TestFixture]
     public class LineBrushAnimatorTests
     {
-        private static LineBrush MakeLineBrush(double startX, LineStyle lineStyle = LineStyle.Thin)
+        private static LineBrush MakeLineBrush(double startX, LineStyle lineStyle = LineStyle.SingleLine)
         {
             return new LineBrush
             {

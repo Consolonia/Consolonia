@@ -11,20 +11,20 @@ namespace Consolonia.Core.Tests
         private const int Horizontal = 0b0101;
         private const int Single = 0b0000_0000_1111;
         private const int Double = 0b0000_1111_1111;
-        private const int Bold = 0b1111_0000_1111;
+        private const int Thick = 0b1111_0000_1111;
 
         [TestCase(Vertical, Single, Horizontal, Single, '┼')]
-        [TestCase(Vertical, Bold, Horizontal, Single, '╂')]
-        [TestCase(Vertical, Single, Horizontal, Bold, '┿')]
-        [TestCase(Vertical, Bold, Horizontal, Bold, '╋')]
+        [TestCase(Vertical, Thick, Horizontal, Single, '╂')]
+        [TestCase(Vertical, Single, Horizontal, Thick, '┿')]
+        [TestCase(Vertical, Thick, Horizontal, Thick, '╋')]
         [TestCase(Vertical, Double, Horizontal, Single, '╫')]
-        [TestCase(Vertical, Double, Horizontal, Bold, '╋')]
-        [TestCase(Vertical, Double, Vertical, Bold, '┃')]
+        [TestCase(Vertical, Double, Horizontal, Thick, '╋')]
+        [TestCase(Vertical, Double, Vertical, Thick, '┃')]
         [TestCase(Vertical, Single, Vertical, Double, '║')]
-        [TestCase(0b1000, Bold, 0b0010, Single, '╿')]
-        [TestCase(0b0100, Bold, 0b0001, Single, '╼')]
-        [TestCase(0b1100, Bold, 0b0010, Single, '┡')]
-        [TestCase(0b0100, Bold, 0b0010, Single, '┍')]
+        [TestCase(0b1000, Thick, 0b0010, Single, '╿')]
+        [TestCase(0b0100, Thick, 0b0001, Single, '╼')]
+        [TestCase(0b1100, Thick, 0b0010, Single, '┡')]
+        [TestCase(0b0100, Thick, 0b0010, Single, '┍')]
         public void Merge(int lines1, int style1, int lines2, int style2, char expected)
         {
             ushort first = Pattern(lines1, style1);
@@ -39,7 +39,7 @@ namespace Consolonia.Core.Tests
         {
             const ushort roundedBlock = BoxPattern.BlockPattern | BoxPattern.RoundedFlag | 0b0110;
 
-            foreach (ushort other in new[] { Pattern(Vertical, Bold), Pattern(Vertical, Single), roundedBlock })
+            foreach (ushort other in new[] { Pattern(Vertical, Thick), Pattern(Vertical, Single), roundedBlock })
             {
                 Assert.That(BoxPattern.Merge(BoxPattern.BlockPattern, other), Is.EqualTo(BoxPattern.BlockPattern));
                 Assert.That(BoxPattern.Merge(other, BoxPattern.BlockPattern), Is.EqualTo(BoxPattern.BlockPattern));
@@ -62,7 +62,7 @@ namespace Consolonia.Core.Tests
         {
             int[] styles =
             [
-                Single, Double, Bold, BoxPattern.DashedFlag | Single, BoxPattern.DottedFlag | Bold
+                Single, Double, Thick, BoxPattern.DashedFlag | Single, BoxPattern.DottedFlag | Thick
             ];
 
             // every direction gets its own style, or none

@@ -109,7 +109,7 @@ matters is its translation. Every draw adds the rectangle it touched to the wind
 - **Rectangles** (`DrawRectangle`, `DrawGeometry` of a rectangle or a stream geometry's fills).
   The fill is one cell blended at every cell of the rectangle: a solid brush makes the cell once, a
   gradient asks the brush its colour at each cell (`ColorAt`). The border is a `LineBrush` pen with
-  a `LineStyle`: thin and bold lines (solid, dashed or dotted), double lines and blocks are
+  a `LineStyle`: single and thick lines (solid, dashed or dotted), double lines and blocks are
   box-drawing symbols whose patterns merge with what is there, so adjacent borders join; `Edge` and `EdgeWide` draw half-block edges. The fill
   and the pen rectangles are adjusted by a cell because Avalonia's rectangle geometry assumes a
   pen half inside, half outside, which a cell grid cannot do.

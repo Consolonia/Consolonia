@@ -17,47 +17,47 @@ namespace Consolonia.Gallery.Tests
         public async Task TableOfLineStyles()
         {
             await UITest.AssertHasText(
-                "LineStyle   Border      CornerRadius=1",
-                "            ┌────────┐  ╭────────────╮",
-                "Thin        │ Square │  │ Rounded    │",
-                "            │        │  │            │",
-                "            └────────┘  ╰────────────╯",
-                "            ┌╶╶╶╶╶╶╶╶┐  ╭╶╶╶╶╶╶╶╶╶╶╶╶╮",
-                "ThinDashed  ╎ Square ╎  ╎ Rounded    ╎",
-                "            ╎        ╎  ╎            ╎",
-                "            └╶╶╶╶╶╶╶╶┘  ╰╶╶╶╶╶╶╶╶╶╶╶╶╯",
-                "            ┌╌╌╌╌╌╌╌╌┐  ╭╌╌╌╌╌╌╌╌╌╌╌╌╮",
-                "ThinDotted  ┊ Square ┊  ┊ Rounded    ┊",
-                "            ┊        ┊  ┊            ┊",
-                "            └╌╌╌╌╌╌╌╌┘  ╰╌╌╌╌╌╌╌╌╌╌╌╌╯",
-                "            ┏━━━━━━━━┓  ╭━━━━━━━━━━━━╮",
-                "Bold        ┃ Square ┃  ┃ Rounded    ┃",
-                "            ┃        ┃  ┃            ┃",
-                "            ┗━━━━━━━━┛  ╰━━━━━━━━━━━━╯",
-                "            ┏╺╺╺╺╺╺╺╺┓  ╭╺╺╺╺╺╺╺╺╺╺╺╺╮",
-                "BoldDashed  ╏ Square ╏  ╏ Rounded    ╏",
-                "            ╏        ╏  ╏            ╏",
-                "            ┗╺╺╺╺╺╺╺╺┛  ╰╺╺╺╺╺╺╺╺╺╺╺╺╯",
-                "            ┏╍╍╍╍╍╍╍╍┓  ╭╍╍╍╍╍╍╍╍╍╍╍╍╮",
-                "BoldDotted  ┋ Square ┋  ┋ Rounded    ┋",
-                "            ┋        ┋  ┋            ┋",
-                "            ┗╍╍╍╍╍╍╍╍┛  ╰╍╍╍╍╍╍╍╍╍╍╍╍╯",
-                "            ╔════════╗  ╔════════════╗",
-                "DoubleLine  ║ Square ║  ║ Square     ║",
-                "            ║        ║  ║            ║",
-                "            ╚════════╝  ╚════════════╝",
-                "            ██████████  ▟████████████▙",
-                "Block       █ Square █  █ Rounded    █",
-                "            █        █  █            █",
-                "            ██████████  ▜████████████▛",
-                "             ▁▁▁▁▁▁▁▁    ▁▁▁▁▁▁▁▁▁▁▁▁ ",
-                "Edge        ▕ Square ▏  ▕ Square     ▏",
-                "            ▕        ▏  ▕            ▏",
-                "             ▔▔▔▔▔▔▔▔    ▔▔▔▔▔▔▔▔▔▔▔▔ ",
-                "            ▗▄▄▄▄▄▄▄▄▖  ▗▄▄▄▄▄▄▄▄▄▄▄▄▖",
-                "EdgeWide    ▐ Square ▌  ▐ Square     ▌",
-                "            ▐        ▌  ▐            ▌",
-                "            ▝▀▀▀▀▀▀▀▀▘  ▝▀▀▀▀▀▀▀▀▀▀▀▀▘");
+                "LineStyle         Border      CornerRadius=1",
+                "                  ┌────────┐  ╭────────────╮",
+                "SingleLine        │ Square │  │ Rounded    │",
+                "                  │        │  │            │",
+                "                  └────────┘  ╰────────────╯",
+                "                  ┌╶╶╶╶╶╶╶╶┐  ╭╶╶╶╶╶╶╶╶╶╶╶╶╮",
+                "SingleLineDashed  ╎ Square ╎  ╎ Rounded    ╎",
+                "                  ╎        ╎  ╎            ╎",
+                "                  └╶╶╶╶╶╶╶╶┘  ╰╶╶╶╶╶╶╶╶╶╶╶╶╯",
+                "                  ┌╌╌╌╌╌╌╌╌┐  ╭╌╌╌╌╌╌╌╌╌╌╌╌╮",
+                "SingleLineDotted  ┊ Square ┊  ┊ Rounded    ┊",
+                "                  ┊        ┊  ┊            ┊",
+                "                  └╌╌╌╌╌╌╌╌┘  ╰╌╌╌╌╌╌╌╌╌╌╌╌╯",
+                "                  ┏━━━━━━━━┓  ╭━━━━━━━━━━━━╮",
+                "ThickLine         ┃ Square ┃  ┃ Rounded    ┃",
+                "                  ┃        ┃  ┃            ┃",
+                "                  ┗━━━━━━━━┛  ╰━━━━━━━━━━━━╯",
+                "                  ┏╺╺╺╺╺╺╺╺┓  ╭╺╺╺╺╺╺╺╺╺╺╺╺╮",
+                "ThickLineDashed   ╏ Square ╏  ╏ Rounded    ╏",
+                "                  ╏        ╏  ╏            ╏",
+                "                  ┗╺╺╺╺╺╺╺╺┛  ╰╺╺╺╺╺╺╺╺╺╺╺╺╯",
+                "                  ┏╍╍╍╍╍╍╍╍┓  ╭╍╍╍╍╍╍╍╍╍╍╍╍╮",
+                "ThickLineDotted   ┋ Square ┋  ┋ Rounded    ┋",
+                "                  ┋        ┋  ┋            ┋",
+                "                  ┗╍╍╍╍╍╍╍╍┛  ╰╍╍╍╍╍╍╍╍╍╍╍╍╯",
+                "                  ╔════════╗  ╔════════════╗",
+                "DoubleLine        ║ Square ║  ║ Square     ║",
+                "                  ║        ║  ║            ║",
+                "                  ╚════════╝  ╚════════════╝",
+                "                  ██████████  ▟████████████▙",
+                "Block             █ Square █  █ Rounded    █",
+                "                  █        █  █            █",
+                "                  ██████████  ▜████████████▛",
+                "                   ▁▁▁▁▁▁▁▁    ▁▁▁▁▁▁▁▁▁▁▁▁ ",
+                "Edge              ▕ Square ▏  ▕ Square     ▏",
+                "                  ▕        ▏  ▕            ▏",
+                "                   ▔▔▔▔▔▔▔▔    ▔▔▔▔▔▔▔▔▔▔▔▔ ",
+                "                  ▗▄▄▄▄▄▄▄▄▖  ▗▄▄▄▄▄▄▄▄▄▄▄▄▖",
+                "EdgeWide          ▐ Square ▌  ▐ Square     ▌",
+                "                  ▐        ▌  ▐            ▌",
+                "                  ▝▀▀▀▀▀▀▀▀▘  ▝▀▀▀▀▀▀▀▀▀▀▀▀▘");
         }
 
         [Test]
@@ -70,9 +70,9 @@ namespace Consolonia.Gallery.Tests
         }
 
         [Test]
-        public async Task BoldBorderJoinsThinBorder()
+        public async Task ThickBorderJoinsSingleBorder()
         {
-            await UITest.AssertHasText("┏━━━━━━━━━━┓", "┃Bold      ┃", "┡━━━━━━━━━━┩", "│Thin      │", "└──────────┘");
+            await UITest.AssertHasText("┏━━━━━━━━━━┓", "┃Thick     ┃", "┡━━━━━━━━━━┩", "│Single    │", "└──────────┘");
         }
 
         [Test]

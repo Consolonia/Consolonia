@@ -313,7 +313,7 @@ namespace Consolonia.Core.Drawing
 
             return HasArc(horizontalStyle) && HasArc(verticalStyle);
 
-            // Unicode has only thin arcs. They connect to bold lines too, but not to double ones.
+            // Unicode has only thin arcs. They connect to thick lines too, but not to double ones.
             static bool HasArc(LineStyle lineStyle)
             {
                 return lineStyle is not (LineStyle.DoubleLine or LineStyle.Edge or LineStyle.EdgeWide);
@@ -524,7 +524,7 @@ namespace Consolonia.Core.Drawing
 
             // edge characters depend on the side of the box, which a standalone line does not have
             if (linePosition == RectangleLinePosition.Unknown && lineStyle is LineStyle.Edge or LineStyle.EdgeWide)
-                lineStyle = LineStyle.Thin;
+                lineStyle = LineStyle.SingleLine;
 
             DrawStyledLine(line, linePosition, lineStyle, lineBrush, CurrentClip);
         }
@@ -706,21 +706,21 @@ namespace Consolonia.Core.Drawing
         {
             switch (lineStyle)
             {
-                case LineStyle.Thin:
+                case LineStyle.SingleLine:
                     return pattern;
                 case LineStyle.DoubleLine:
                     return (ushort)((pattern << 4) | pattern);
-                case LineStyle.Bold:
+                case LineStyle.ThickLine:
                     return (ushort)((pattern << 8) | pattern);
                 case LineStyle.Block:
                     return BoxPattern.BlockPattern;
-                case LineStyle.ThinDashed:
+                case LineStyle.SingleLineDashed:
                     return (ushort)(BoxPattern.DashedFlag | pattern);
-                case LineStyle.ThinDotted:
+                case LineStyle.SingleLineDotted:
                     return (ushort)(BoxPattern.DottedFlag | pattern);
-                case LineStyle.BoldDashed:
+                case LineStyle.ThickLineDashed:
                     return (ushort)(BoxPattern.DashedFlag | (pattern << 8) | pattern);
-                case LineStyle.BoldDotted:
+                case LineStyle.ThickLineDotted:
                     return (ushort)(BoxPattern.DottedFlag | (pattern << 8) | pattern);
                 default:
                     throw new ArgumentOutOfRangeException(nameof(lineStyle), lineStyle, null);

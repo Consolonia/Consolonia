@@ -42,12 +42,12 @@ namespace Consolonia.Core.Tests
         [Test]
         public void SnapshotCopiesTheLineStyles()
         {
-            var lineStyles = new LineStyles(LineStyle.Thin);
+            var lineStyles = new LineStyles(LineStyle.SingleLine);
             var lineBrush = new LineBrush { Brush = Brushes.Black, LineStyle = lineStyles };
 
-            lineStyles.Top = LineStyle.Bold;
+            lineStyles.Top = LineStyle.ThickLine;
 
-            Assert.AreEqual(LineStyle.Thin, lineBrush.Snapshot.LineStyle.Top);
+            Assert.AreEqual(LineStyle.SingleLine, lineBrush.Snapshot.LineStyle.Top);
             Assert.AreNotSame(lineStyles, lineBrush.Snapshot.LineStyle);
         }
 
@@ -79,7 +79,7 @@ namespace Consolonia.Core.Tests
             var lineBrush = new LineBrush
             {
                 Brush = Brushes.Black,
-                LineStyle = new LineStyles(LineStyle.Thin, LineStyle.Thin, LineStyle.Thin,
+                LineStyle = new LineStyles(LineStyle.SingleLine, LineStyle.SingleLine, LineStyle.SingleLine,
                     LineStyle.EdgeWide)
             };
 
@@ -90,7 +90,7 @@ namespace Consolonia.Core.Tests
         [Test]
         public async Task OtherThreadsReadOnlyTheSnapshot()
         {
-            var lineBrush = new LineBrush { Brush = new SolidColorBrush(Colors.Red), LineStyle = LineStyle.Bold };
+            var lineBrush = new LineBrush { Brush = new SolidColorBrush(Colors.Red), LineStyle = LineStyle.ThickLine };
 
             LineBrushSnapshot snapshot = await Task.Run(() => lineBrush.Snapshot);
             Assert.AreSame(lineBrush.Snapshot, snapshot);

@@ -1,3 +1,5 @@
+using System;
+
 // ReSharper disable CheckNamespace
 
 namespace Consolonia.Controls.Brushes
@@ -7,20 +9,20 @@ namespace Consolonia.Controls.Brushes
     /// </summary>
     public enum LineStyle
     {
-        Thin = 0,
-
-        /// <summary>Another name for <see cref="Thin" />.</summary>
-        SingleLine = Thin,
-        DoubleLine = 1,
-        Bold,
-        Edge,
-        EdgeWide,
+        SingleLine = 0,
+        DoubleLine,
 
         /// <summary>A solid block that fills the cell.</summary>
         Block,
-        ThinDashed,
-        ThinDotted,
-        BoldDashed,
-        BoldDotted
+
+        [Obsolete("Use Block for the same look, or ThickLine for a thick line.")]
+        Bold = Block,
+        Edge,
+        EdgeWide,
+        SingleLineDashed,
+        SingleLineDotted,
+        ThickLine,
+        ThickLineDashed,
+        ThickLineDotted
     }
 }

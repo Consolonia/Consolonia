@@ -597,7 +597,7 @@ namespace Consolonia.Core.Tests.WithLifetimeFixture
             '▝', '▀', '▘'
         };
 
-        private static readonly char[] BoldBoxChars =
+        private static readonly char[] ThickBoxChars =
         {
             '┏', '━', '┓',
             '┃', '┃',
@@ -635,13 +635,13 @@ namespace Consolonia.Core.Tests.WithLifetimeFixture
             new object[] { null, EmptyBoxChars },
             new object[] { CreatePenFactory(Brushes.Red), SingleBoxChars },
             new object[]
-                { CreateLinePenFactory(Brushes.Red, LineStyle.Thin), SingleBoxChars },
+                { CreateLinePenFactory(Brushes.Red, LineStyle.SingleLine), SingleBoxChars },
             new object[]
                 { CreateLinePenFactory(Brushes.Red, LineStyle.DoubleLine), DoubleBoxChars },
             new object[] { CreateLinePenFactory(Brushes.Red, LineStyle.Edge), EdgeBoxChars },
             new object[]
                 { CreateLinePenFactory(Brushes.Red, LineStyle.EdgeWide), EdgeWideBoxChars },
-            new object[] { CreateLinePenFactory(Brushes.Red, LineStyle.Bold), BoldBoxChars },
+            new object[] { CreateLinePenFactory(Brushes.Red, LineStyle.ThickLine), ThickBoxChars },
             new object[] { CreateLinePenFactory(Brushes.Red, LineStyle.Block), BlockBoxChars },
             new object[] { (Func<IPen>)(() => new Pen(new LineBrush { Brush = Brushes.Red })), SingleBoxChars }
         };
@@ -961,7 +961,7 @@ namespace Consolonia.Core.Tests.WithLifetimeFixture
                         new GradientStop(Color.FromRgb(255, 0, 0), 1)
                     }
                 },
-                LineStyle = LineStyle.Thin
+                LineStyle = LineStyle.SingleLine
             });
             _dc.DrawRectangle(null, pen, new Rect(0, 0, 6, 3));
 
@@ -998,7 +998,7 @@ namespace Consolonia.Core.Tests.WithLifetimeFixture
             // a frame is still rendering. There is nothing to draw, so the line is skipped silently
             // instead of raising ExtractColorFromPenNotSupported.
             Pixel before = _buffer[1, 0];
-            var pen = new Pen(new LineBrush { LineStyle = LineStyle.Thin });
+            var pen = new Pen(new LineBrush { LineStyle = LineStyle.SingleLine });
 
             Assert.DoesNotThrow(() => _dc.DrawLine(pen, new Point(0, 0), new Point(4, 0)));
             Assert.AreEqual(before, _buffer[1, 0]);
@@ -1009,7 +1009,7 @@ namespace Consolonia.Core.Tests.WithLifetimeFixture
         {
             // An image brush cannot color line cells. The default answer to ExtractColorFromPenNotSupported
             // must have the type both callers expect, (IBrush, LineStyles), so the line is drawn in black.
-            var pen = new Pen(new LineBrush { Brush = new ImageBrush(), LineStyle = LineStyle.Thin });
+            var pen = new Pen(new LineBrush { Brush = new ImageBrush(), LineStyle = LineStyle.SingleLine });
 
             Assert.DoesNotThrow(() => _dc.DrawLine(pen, new Point(0, 0), new Point(4, 0)));
             Assert.AreEqual(Colors.Black, _buffer[1, 0].Foreground.Color);
@@ -1082,7 +1082,7 @@ namespace Consolonia.Core.Tests.WithLifetimeFixture
             new object[]
             {
                 new Rect(-.5, 0, 2, 2),
-                CreateLinePenFactory(Brushes.Black, LineStyle.Thin),
+                CreateLinePenFactory(Brushes.Black, LineStyle.SingleLine),
                 """
                 ─┐                                                                              
                  │                                                                              
@@ -1093,7 +1093,7 @@ namespace Consolonia.Core.Tests.WithLifetimeFixture
             new object[]
             {
                 new Rect(0.5, 0.5, 1, 1),
-                CreateLinePenFactory(Brushes.Black, LineStyle.Thin),
+                CreateLinePenFactory(Brushes.Black, LineStyle.SingleLine),
                 """
                 ┌┐                                                                              
                 └┘
@@ -1102,7 +1102,7 @@ namespace Consolonia.Core.Tests.WithLifetimeFixture
             new object[]
             {
                 new Rect(-1.5, 0, 2, 2),
-                CreateLinePenFactory(Brushes.Black, LineStyle.Thin),
+                CreateLinePenFactory(Brushes.Black, LineStyle.SingleLine),
                 """
                 ┐                                                                               
                 │                                                                               
@@ -1152,7 +1152,7 @@ namespace Consolonia.Core.Tests.WithLifetimeFixture
             new object[]
             {
                 new Rect(0, -.5, 2, 2),
-                CreateLinePenFactory(Brushes.Black, LineStyle.Thin),
+                CreateLinePenFactory(Brushes.Black, LineStyle.SingleLine),
                 """
                 │ │                                                                             
                 └─┘                                                                             
@@ -1161,7 +1161,7 @@ namespace Consolonia.Core.Tests.WithLifetimeFixture
             new object[]
             {
                 new Rect(0, -1.5, 2, 2),
-                CreateLinePenFactory(Brushes.Black, LineStyle.Thin),
+                CreateLinePenFactory(Brushes.Black, LineStyle.SingleLine),
                 """
                 └─┘                                                                             
                 """
@@ -1251,14 +1251,14 @@ namespace Consolonia.Core.Tests.WithLifetimeFixture
             }
         };
 
-        [TestCase(LineStyle.Thin, '─', '│')]
+        [TestCase(LineStyle.SingleLine, '─', '│')]
         [TestCase(LineStyle.DoubleLine, '═', '║')]
-        [TestCase(LineStyle.Bold, '━', '┃')]
+        [TestCase(LineStyle.ThickLine, '━', '┃')]
         [TestCase(LineStyle.Block, '█', '█')]
-        [TestCase(LineStyle.ThinDashed, '╶', '╎')]
-        [TestCase(LineStyle.ThinDotted, '╌', '┊')]
-        [TestCase(LineStyle.BoldDashed, '╺', '╏')]
-        [TestCase(LineStyle.BoldDotted, '╍', '┋')]
+        [TestCase(LineStyle.SingleLineDashed, '╶', '╎')]
+        [TestCase(LineStyle.SingleLineDotted, '╌', '┊')]
+        [TestCase(LineStyle.ThickLineDashed, '╺', '╏')]
+        [TestCase(LineStyle.ThickLineDotted, '╍', '┋')]
         [TestCase(LineStyle.Edge, '─', '│')]
         [TestCase(LineStyle.EdgeWide, '─', '│')]
         public void DrawLineUsesLineStyle(LineStyle lineStyle, char horizontal, char vertical)
@@ -1327,12 +1327,12 @@ namespace Consolonia.Core.Tests.WithLifetimeFixture
             AssertRows(firstRow);
         }
 
-        [TestCase(LineStyle.Bold, "╭━━╮", "┃  ┃", "╰━━╯")]
+        [TestCase(LineStyle.ThickLine, "╭━━╮", "┃  ┃", "╰━━╯")]
         [TestCase(LineStyle.Block, "▟██▙", "█  █", "▜██▛")]
-        [TestCase(LineStyle.ThinDashed, "╭╶╶╮", "╎  ╎", "╰╶╶╯")]
-        [TestCase(LineStyle.ThinDotted, "╭╌╌╮", "┊  ┊", "╰╌╌╯")]
-        [TestCase(LineStyle.BoldDashed, "╭╺╺╮", "╏  ╏", "╰╺╺╯")]
-        [TestCase(LineStyle.BoldDotted, "╭╍╍╮", "┋  ┋", "╰╍╍╯")]
+        [TestCase(LineStyle.SingleLineDashed, "╭╶╶╮", "╎  ╎", "╰╶╶╯")]
+        [TestCase(LineStyle.SingleLineDotted, "╭╌╌╮", "┊  ┊", "╰╌╌╯")]
+        [TestCase(LineStyle.ThickLineDashed, "╭╺╺╮", "╏  ╏", "╰╺╺╯")]
+        [TestCase(LineStyle.ThickLineDotted, "╭╍╍╮", "┋  ┋", "╰╍╍╯")]
         public void DrawRoundedRectangleWithLineStyle(LineStyle lineStyle, params string[] rows)
         {
             DrawRounded(null, CreatePen(lineStyle), new Rect(0.5, 0.5, 3, 2), new CornerRadius(1));
@@ -1340,8 +1340,8 @@ namespace Consolonia.Core.Tests.WithLifetimeFixture
             AssertRows(rows);
         }
 
-        [TestCase(LineStyle.ThinDashed, "┌╶╶┐", "╎  ╎", "└╶╶┘")]
-        [TestCase(LineStyle.BoldDotted, "┏╍╍┓", "┋  ┋", "┗╍╍┛")]
+        [TestCase(LineStyle.SingleLineDashed, "┌╶╶┐", "╎  ╎", "└╶╶┘")]
+        [TestCase(LineStyle.ThickLineDotted, "┏╍╍┓", "┋  ┋", "┗╍╍┛")]
         public void DashedRectangleHasSolidCorners(LineStyle lineStyle, params string[] rows)
         {
             DrawRounded(null, CreatePen(lineStyle), new Rect(0.5, 0.5, 3, 2), default);
@@ -1352,16 +1352,16 @@ namespace Consolonia.Core.Tests.WithLifetimeFixture
         [Test]
         public void DrawRoundedRectangleWithDifferentStylesPerSide()
         {
-            var lineStyles = new LineStyles(LineStyle.Bold, LineStyle.Thin, LineStyle.Block, LineStyle.DoubleLine);
+            var lineStyles = new LineStyles(LineStyle.ThickLine, LineStyle.SingleLine, LineStyle.Block, LineStyle.DoubleLine);
             var pen = new Pen(new LineBrush { Brush = Brushes.Red, LineStyle = lineStyles });
             DrawRounded(null, pen, new Rect(0.5, 0.5, 3, 2), new CornerRadius(1));
 
             AssertRows("╭──█", "┃  █", "┗══█");
         }
 
-        [TestCase(LineStyle.Bold, "╭━━┱─")]
+        [TestCase(LineStyle.ThickLine, "╭━━┱─")]
         [TestCase(LineStyle.Block, "▟███─")]
-        [TestCase(LineStyle.ThinDashed, "╭╶╶┬─")]
+        [TestCase(LineStyle.SingleLineDashed, "╭╶╶┬─")]
         public void LineThroughRoundedCornerKeepsItsStyle(LineStyle lineStyle, string firstRow)
         {
             DrawRounded(null, CreatePen(lineStyle), new Rect(0.5, 0.5, 3, 2), new CornerRadius(1));
@@ -1372,18 +1372,18 @@ namespace Consolonia.Core.Tests.WithLifetimeFixture
 
         [TestCase(true)]
         [TestCase(false)]
-        public void BoldHeaderJoinsThinRows(bool boldFirst)
+        public void ThickHeaderJoinsSingleLineRows(bool thickFirst)
         {
-            if (boldFirst) DrawHeader();
+            if (thickFirst) DrawHeader();
             DrawRounded(null, new Pen(Brushes.Red), new Rect(0.5, 2.5, 3, 2), default);
-            if (!boldFirst) DrawHeader();
+            if (!thickFirst) DrawHeader();
 
             AssertRows("┏━━┓", "┃  ┃", "┡━━┩", "│  │", "└──┘");
             return;
 
             void DrawHeader()
             {
-                DrawRounded(null, CreatePen(LineStyle.Bold), new Rect(0.5, 0.5, 3, 2), default);
+                DrawRounded(null, CreatePen(LineStyle.ThickLine), new Rect(0.5, 0.5, 3, 2), default);
             }
         }
 

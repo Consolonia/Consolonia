@@ -151,10 +151,10 @@ namespace Consolonia.Core.Infrastructure
                 case NotSupportedRequestCode.ExtractColorFromPenNotSupported:
                     notSupportedRequest.SetHandled(((IBrush)Brushes.Black, new LineStyles
                     {
-                        Bottom = LineStyle.Thin,
-                        Left = LineStyle.Thin,
-                        Right = LineStyle.Thin,
-                        Top = LineStyle.Thin
+                        Bottom = LineStyle.SingleLine,
+                        Left = LineStyle.SingleLine,
+                        Right = LineStyle.SingleLine,
+                        Top = LineStyle.SingleLine
                     }));
                     break;
                 case NotSupportedRequestCode.TransformLineWithRotationNotSupported:

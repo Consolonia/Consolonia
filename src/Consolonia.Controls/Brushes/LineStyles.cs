@@ -11,7 +11,7 @@ namespace Consolonia.Controls.Brushes
     {
         public LineStyles()
         {
-            Left = Top = Right = Bottom = LineStyle.Thin;
+            Left = Top = Right = Bottom = LineStyle.SingleLine;
         }
 
         public LineStyles(string text)
@@ -20,7 +20,7 @@ namespace Consolonia.Controls.Brushes
                 .Select(token => Enum.Parse<LineStyle>(token))
                 .ToList();
 
-            Left = styles.Count > 0 ? styles[0] : LineStyle.Thin;
+            Left = styles.Count > 0 ? styles[0] : LineStyle.SingleLine;
             Top = styles.Count > 1 ? styles[1] : Left;
             Right = styles.Count > 2 ? styles[2] : Top;
             Bottom = styles.Count > 3 ? styles[3] : Right;
@@ -29,7 +29,7 @@ namespace Consolonia.Controls.Brushes
         public LineStyles(LineStyle? left = null, LineStyle? top = null, LineStyle? right = null,
             LineStyle? bottom = null)
         {
-            Left = left ?? LineStyle.Thin;
+            Left = left ?? LineStyle.SingleLine;
             Top = top ?? Left;
             Right = right ?? Top;
             Bottom = bottom ?? Right;

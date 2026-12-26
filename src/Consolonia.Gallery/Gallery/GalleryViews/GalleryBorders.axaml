@@ -6,23 +6,23 @@
              mc:Ignorable="d"
              x:Class="Consolonia.Gallery.Gallery.GalleryViews.GalleryBorders">
     <UserControl.Resources>
-        <console:LineBrush x:Key="Thin"
-                           LineStyle="Thin"
+        <console:LineBrush x:Key="SingleLine"
+                           LineStyle="SingleLine"
                            Brush="Green" />
-        <console:LineBrush x:Key="ThinDashed"
-                           LineStyle="ThinDashed"
+        <console:LineBrush x:Key="SingleLineDashed"
+                           LineStyle="SingleLineDashed"
                            Brush="Green" />
-        <console:LineBrush x:Key="ThinDotted"
-                           LineStyle="ThinDotted"
+        <console:LineBrush x:Key="SingleLineDotted"
+                           LineStyle="SingleLineDotted"
                            Brush="Green" />
-        <console:LineBrush x:Key="Bold"
-                           LineStyle="Bold"
+        <console:LineBrush x:Key="ThickLine"
+                           LineStyle="ThickLine"
                            Brush="DarkCyan" />
-        <console:LineBrush x:Key="BoldDashed"
-                           LineStyle="BoldDashed"
+        <console:LineBrush x:Key="ThickLineDashed"
+                           LineStyle="ThickLineDashed"
                            Brush="DarkCyan" />
-        <console:LineBrush x:Key="BoldDotted"
-                           LineStyle="BoldDotted"
+        <console:LineBrush x:Key="ThickLineDotted"
+                           LineStyle="ThickLineDotted"
                            Brush="DarkCyan" />
         <console:LineBrush x:Key="DoubleLine"
                            LineStyle="DoubleLine"
@@ -67,82 +67,82 @@
                 <TextBlock Text="CornerRadius=1"
                            Grid.Column="2"
                            FontWeight="Bold" />
-                <TextBlock Text="Thin"
+                <TextBlock Text="SingleLine"
                            Grid.Row="1" />
                 <Border Grid.Row="1"
                         Grid.Column="1"
-                        BorderBrush="{StaticResource Thin}">
+                        BorderBrush="{StaticResource SingleLine}">
                     <TextBlock Text="Square" />
                 </Border>
                 <Border Grid.Row="1"
                         Grid.Column="2"
                         CornerRadius="1"
-                        BorderBrush="{StaticResource Thin}">
+                        BorderBrush="{StaticResource SingleLine}">
                     <TextBlock Text="Rounded" />
                 </Border>
-                <TextBlock Text="ThinDashed"
+                <TextBlock Text="SingleLineDashed"
                            Grid.Row="2" />
                 <Border Grid.Row="2"
                         Grid.Column="1"
-                        BorderBrush="{StaticResource ThinDashed}">
+                        BorderBrush="{StaticResource SingleLineDashed}">
                     <TextBlock Text="Square" />
                 </Border>
                 <Border Grid.Row="2"
                         Grid.Column="2"
                         CornerRadius="1"
-                        BorderBrush="{StaticResource ThinDashed}">
+                        BorderBrush="{StaticResource SingleLineDashed}">
                     <TextBlock Text="Rounded" />
                 </Border>
-                <TextBlock Text="ThinDotted"
+                <TextBlock Text="SingleLineDotted"
                            Grid.Row="3" />
                 <Border Grid.Row="3"
                         Grid.Column="1"
-                        BorderBrush="{StaticResource ThinDotted}">
+                        BorderBrush="{StaticResource SingleLineDotted}">
                     <TextBlock Text="Square" />
                 </Border>
                 <Border Grid.Row="3"
                         Grid.Column="2"
                         CornerRadius="1"
-                        BorderBrush="{StaticResource ThinDotted}">
+                        BorderBrush="{StaticResource SingleLineDotted}">
                     <TextBlock Text="Rounded" />
                 </Border>
-                <TextBlock Text="Bold"
+                <TextBlock Text="ThickLine"
                            Grid.Row="4" />
                 <Border Grid.Row="4"
                         Grid.Column="1"
-                        BorderBrush="{StaticResource Bold}">
+                        BorderBrush="{StaticResource ThickLine}">
                     <TextBlock Text="Square" />
                 </Border>
                 <Border Grid.Row="4"
                         Grid.Column="2"
                         CornerRadius="1"
-                        BorderBrush="{StaticResource Bold}">
+                        BorderBrush="{StaticResource ThickLine}">
                     <TextBlock Text="Rounded" />
                 </Border>
-                <TextBlock Text="BoldDashed"
+                <TextBlock Text="ThickLineDashed"
                            Grid.Row="5" />
                 <Border Grid.Row="5"
                         Grid.Column="1"
-                        BorderBrush="{StaticResource BoldDashed}">
+                        BorderBrush="{StaticResource ThickLineDashed}">
                     <TextBlock Text="Square" />
                 </Border>
                 <Border Grid.Row="5"
                         Grid.Column="2"
                         CornerRadius="1"
-                        BorderBrush="{StaticResource BoldDashed}">
+                        BorderBrush="{StaticResource ThickLineDashed}">
                     <TextBlock Text="Rounded" />
                 </Border>
-                <TextBlock Text="BoldDotted"
+                <TextBlock Text="ThickLineDotted"
                            Grid.Row="6" />
                 <Border Grid.Row="6"
                         Grid.Column="1"
-                        BorderBrush="{StaticResource BoldDotted}">
+                        BorderBrush="{StaticResource ThickLineDotted}">
                     <TextBlock Text="Square" />
                 </Border>
                 <Border Grid.Row="6"
                         Grid.Column="2"
                         CornerRadius="1"
-                        BorderBrush="{StaticResource BoldDotted}">
+                        BorderBrush="{StaticResource ThickLineDotted}">
                     <TextBlock Text="Rounded" />
                 </Border>
                 <TextBlock Text="DoubleLine"
@@ -201,14 +201,14 @@
             <Panel Width="12"
                    HorizontalAlignment="Left">
                 <Border BorderThickness="1"
-                        BorderBrush="{StaticResource Thin}">
+                        BorderBrush="{StaticResource SingleLine}">
                     <TextBlock Margin="0 2 0 0"
-                               Text="Thin" />
+                               Text="Single" />
                 </Border>
                 <Border BorderThickness="1"
-                        BorderBrush="{StaticResource Bold}"
+                        BorderBrush="{StaticResource ThickLine}"
                         VerticalAlignment="Top">
-                    <TextBlock Text="Bold" />
+                    <TextBlock Text="Thick" />
                 </Border>
             </Panel>
             <WrapPanel ItemSpacing="1">
@@ -241,7 +241,7 @@
                 <Border BorderThickness="1"
                         CornerRadius="1">
                     <Border.BorderBrush>
-                        <console:LineBrush LineStyle="Thin"
+                        <console:LineBrush LineStyle="SingleLine"
                                            Brush="Gray" />
                     </Border.BorderBrush>
                     <ComboBox Width="10"
@@ -254,7 +254,7 @@
                 </Border>
                 <Border BorderThickness="1">
                     <Border.BorderBrush>
-                        <console:LineBrush LineStyle="Bold"
+                        <console:LineBrush LineStyle="ThickLine"
                                            Brush="Gray" />
                     </Border.BorderBrush>
                     <ComboBox Width="10"
@@ -269,10 +269,10 @@
             <WrapPanel>
                 <Border BorderThickness="1">
                     <Border.BorderBrush>
-                        <console:LineBrush LineStyle="Thin Thin DoubleLine DoubleLine"
+                        <console:LineBrush LineStyle="SingleLine SingleLine DoubleLine DoubleLine"
                                            Brush="DarkGreen" />
                     </Border.BorderBrush>
-                    <TextBlock Text="LineStyle=Thin Thin DoubleLine DoubleLine"
+                    <TextBlock Text="LineStyle=SingleLine SingleLine DoubleLine DoubleLine"
                                Background="{DynamicResource SystemControlBackgroundBaseMediumBrush}" />
                 </Border>
                 <Border BorderThickness="1 0 1 1"
@@ -290,7 +290,7 @@
                         Margin="0 1 0 0"
                         VerticalAlignment="Top">
                     <Border.BorderBrush>
-                        <console:LineBrush LineStyle="Thin"
+                        <console:LineBrush LineStyle="SingleLine"
                                            Brush="Green" />
                     </Border.BorderBrush>
                     <TextBlock Text="No top" />
@@ -299,7 +299,7 @@
                         CornerRadius="1"
                         VerticalAlignment="Top">
                     <Border.BorderBrush>
-                        <console:LineBrush LineStyle="Thin"
+                        <console:LineBrush LineStyle="SingleLine"
                                            Brush="Green" />
                     </Border.BorderBrush>
                     <TextBlock Text="No bottom" />
@@ -308,7 +308,7 @@
                         Margin="1 0 0 0"
                         VerticalAlignment="Top">
                     <Border.BorderBrush>
-                        <console:LineBrush LineStyle="Thin"
+                        <console:LineBrush LineStyle="SingleLine"
                                            Brush="Green" />
                     </Border.BorderBrush>
                     <TextBlock Text="No left" />
@@ -317,7 +317,7 @@
                         Margin="0 0 1 0"
                         VerticalAlignment="Top">
                     <Border.BorderBrush>
-                        <console:LineBrush LineStyle="Thin"
+                        <console:LineBrush LineStyle="SingleLine"
                                            Brush="Green" />
                     </Border.BorderBrush>
                     <TextBlock Text="No right" />
@@ -327,7 +327,7 @@
                 <Border BorderThickness="1"
                         CornerRadius="1">
                     <Border.BorderBrush>
-                        <console:LineBrush LineStyle="Thin"
+                        <console:LineBrush LineStyle="SingleLine"
                                            Brush="Green" />
                     </Border.BorderBrush>
                     <TextBlock Text="CornerRadius=1" />
@@ -335,7 +335,7 @@
                 <Border BorderThickness="1"
                         CornerRadius="1 0 1 0">
                     <Border.BorderBrush>
-                        <console:LineBrush LineStyle="Thin"
+                        <console:LineBrush LineStyle="SingleLine"
                                            Brush="Green" />
                     </Border.BorderBrush>
                     <TextBlock Text="CornerRadius=1 0 1 0" />

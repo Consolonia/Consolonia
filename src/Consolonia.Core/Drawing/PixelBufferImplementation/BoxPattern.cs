@@ -9,7 +9,7 @@ namespace Consolonia.Core.Drawing.PixelBufferImplementation
     /// </summary>
     /// <remarks>
     ///     Each group of four bits is up, right, down, left. The lowest group says which lines there are, the next
-    ///     which of them are double, and the third which are bold. The highest four bits are flags.
+    ///     which of them are double, and the third which are thick. The highest four bits are flags.
     /// </remarks>
     public static class BoxPattern
     {
@@ -31,12 +31,12 @@ namespace Consolonia.Core.Drawing.PixelBufferImplementation
         public const ushort EmptyPattern = 0b0;
 
         private const int DoubleShift = 4;
-        private const int BoldShift = 8;
+        private const int ThickShift = 8;
         private const ushort LinesMask = 0b0000_1111_1111_1111;
         private const ushort DashMask = DashedFlag | DottedFlag;
 
-        // the row is which lines there are, the column which of them are bold
-        private static readonly string[] BoldChars =
+        // the row is which lines there are, the column which of them are thick
+        private static readonly string[] ThickChars =
         [
             "                ",
             "─━              ",
@@ -68,16 +68,16 @@ namespace Consolonia.Core.Drawing.PixelBufferImplementation
                 return BlockChar;
 
             int lines = pattern & 0b1111;
-            int bold = (pattern >> BoldShift) & 0b1111;
+            int thick = (pattern >> ThickShift) & 0b1111;
 
             if ((pattern & DashMask) != 0 && (lines & 0b0101) * (lines & 0b1010) == 0)
-                return GetDashedChar(pattern, (lines & 0b1010) != 0, bold != 0);
+                return GetDashedChar(pattern, (lines & 0b1010) != 0, thick != 0);
 
-            if (bold != 0)
-                // Unicode has no junctions of bold and double lines, so the double ones become bold
-                return BoldChars[lines][bold | ((pattern >> DoubleShift) & 0b1111)];
+            if (thick != 0)
+                // Unicode has no junctions of thick and double lines, so the double ones become thick
+                return ThickChars[lines][thick | ((pattern >> DoubleShift) & 0b1111)];
 
-            return GetThinOrDoubleChar((byte)pattern);
+            return GetSingleOrDoubleChar((byte)pattern);
         }
 
         private static char GetRoundedChar(ushort pattern)
@@ -94,14 +94,14 @@ namespace Consolonia.Core.Drawing.PixelBufferImplementation
         }
 
         // A cell is about twice as high as wide, so vertical lines need twice the dashes to look the same.
-        private static char GetDashedChar(ushort pattern, bool vertical, bool bold)
+        private static char GetDashedChar(ushort pattern, bool vertical, bool thick)
         {
             if ((pattern & DashedFlag) != 0)
-                return vertical ? bold ? '╏' : '╎' : bold ? '╺' : '╶';
-            return vertical ? bold ? '┋' : '┊' : bold ? '╍' : '╌';
+                return vertical ? thick ? '╏' : '╎' : thick ? '╺' : '╶';
+            return vertical ? thick ? '┋' : '┊' : thick ? '╍' : '╌';
         }
 
-        private static char GetThinOrDoubleChar(byte upRightDownLeft)
+        private static char GetSingleOrDoubleChar(byte upRightDownLeft)
         {
             //DOS line draw characters are not ordered in any programmatic manner, and calculating a particular character shape needs to use a look-up table. from https://en.wikipedia.org/wiki/Box-drawing_character
 
@@ -176,7 +176,7 @@ namespace Consolonia.Core.Drawing.PixelBufferImplementation
         /// </summary>
         /// <remarks>
         ///     A rounded corner that meets another line becomes square, and a block covers everything. In each
-        ///     direction bold wins over double, and double over thin.
+        ///     direction thick wins over double, and double over single.
         /// </remarks>
         /// <param name="boxPattern"></param>
         /// <param name="overlayPattern"></param>
@@ -195,7 +195,7 @@ namespace Consolonia.Core.Drawing.PixelBufferImplementation
                 return BlockPattern;
 
             int lines = merged & LinesMask;
-            lines &= ~((lines >> (BoldShift - DoubleShift)) & (0b1111 << DoubleShift));
+            lines &= ~((lines >> (ThickShift - DoubleShift)) & (0b1111 << DoubleShift));
 
             // a solid line fills the gaps of a dashed one
             return (ushort)(lines | (boxPattern & overlayPattern & DashMask));
@@ -206,13 +206,13 @@ namespace Consolonia.Core.Drawing.PixelBufferImplementation
         /// </summary>
         /// <remarks>This is only called by debugger visualizer</remarks>
         /// <param name="mask">mask for '╟'</param>
-        /// <returns>"DU,DD,SR" meaning Double Up, Double Down, Single Right. B is bold.</returns>
+        /// <returns>"DU,DD,SR" meaning Double Up, Double Down, Single Right. T is thick.</returns>
         public static string GetMaskText(ushort mask)
         {
             if (mask == EmptyPattern)
                 return string.Empty;
             IEnumerable<string> segments = GetFlagSegments(mask)
-                .Concat(GetSubMaskSegments("B", (byte)((mask >> BoldShift) & 0b1111)))
+                .Concat(GetSubMaskSegments("T", (byte)((mask >> ThickShift) & 0b1111)))
                 .Concat(GetSubMaskSegments("D", (byte)((mask >> DoubleShift) & 0b1111)))
                 .Concat(GetSubMaskSegments("S", (byte)(mask & 0b1111)));
             return string.Join(',', segments);
