@@ -75,11 +75,12 @@ namespace Consolonia.Core.Drawing
                     if (frameBrush is { Opacity: > 0 })
                         DrawBorder(frameBrush, pen, border);
                     break;
-                case StreamGeometryImpl { RoundedRectangle: { } roundedRectangle }:
+                case StreamGeometryImpl { RoundedRectangle: { } roundedRectangle } roundedGeometry:
+                    IBrush fillBrush = roundedGeometry.Fills.Count > 0 ? brush : null;
                     if (pen == null)
-                        DrawRectangle(brush, null, new RoundedRect(CoverCells(roundedRectangle.Rect)));
+                        DrawRectangle(fillBrush, null, new RoundedRect(CoverCells(roundedRectangle.Rect)));
                     else
-                        DrawRectangle(brush, pen, roundedRectangle);
+                        DrawRectangle(fillBrush, pen, roundedRectangle);
                     break;
                 case StreamGeometryImpl streamGeometry:
                 {

@@ -1398,12 +1398,24 @@ namespace Consolonia.Core.Tests.WithLifetimeFixture
             Assert.AreEqual(Colors.Transparent, _buffer[4, 2].Background.Color);
         }
 
+        [Test]
+        public void DrawUnfilledRoundedFigure()
+        {
+            StreamGeometryImpl geometry = CreateRoundedRectangle(new Rect(0.5, 0.5, 3, 2), 1, 1, false);
+            _dc.DrawGeometry(Brushes.Blue, new Pen(Brushes.Red), geometry);
+
+            AssertRows("╭──╮", "│  │", "╰──╯");
+            Assert.AreEqual(Colors.Transparent, _buffer[0, 0].Background.Color);
+            Assert.AreEqual(Colors.Transparent, _buffer[1, 1].Background.Color);
+        }
+
         // the same calls as Avalonia's GeometryBuilder.DrawRoundedCornersRectangle
-        private static StreamGeometryImpl CreateRoundedRectangle(Rect rect, double radiusX, double radiusY)
+        private static StreamGeometryImpl CreateRoundedRectangle(Rect rect, double radiusX, double radiusY,
+            bool isFilled = true)
         {
             var geometry = new StreamGeometryImpl();
             using IStreamGeometryContextImpl context = geometry.Open();
-            context.BeginFigure(new Point(rect.Left + radiusX, rect.Top));
+            context.BeginFigure(new Point(rect.Left + radiusX, rect.Top), isFilled);
             context.LineTo(new Point(rect.Right - radiusX, rect.Top));
             ArcTo(rect.Right, rect.Top + radiusY);
             context.LineTo(new Point(rect.Right, rect.Bottom - radiusY));
