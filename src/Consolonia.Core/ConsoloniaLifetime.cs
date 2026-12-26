@@ -24,7 +24,11 @@ namespace Consolonia
         private CancellationTokenSource _cts = new();
         private bool _disposedValue;
         private int _exitCode;
+        private bool _isShutDown;
         private bool _isShuttingDown;
+        private bool _isStarted;
+        private IPlatformLifetimeEventsImpl _lifetimeEvents;
+        private Window _mainWindow;
 
         public static IConsole Console => AvaloniaLocator.Current.GetRequiredService<IConsole>();
 
@@ -46,7 +50,20 @@ namespace Consolonia
 
         public ShutdownMode ShutdownMode { get; set; } = ShutdownMode.OnExplicitShutdown;
 
-        public Window MainWindow { get; set; }
+        public Window MainWindow
+        {
+            get => _mainWindow;
+            set
+            {
+                if (_mainWindow != null)
+                    _mainWindow.Closed -= OnMainWindowClosed;
+
+                _mainWindow = value;
+
+                if (_mainWindow != null)
+                    _mainWindow.Closed += OnMainWindowClosed;
+            }
+        }
 
         public IReadOnlyList<Window> Windows => new List<Window> { MainWindow };
 
@@ -57,16 +74,31 @@ namespace Consolonia
             return DoShutdown(new ShutdownRequestedEventArgs(), true, false, exitCode);
         }
 
-        internal void SetupCore(string[] args)
+        /// <summary>
+        ///     Listens for the platform's shutdown request. Called during the setup of the app, like Avalonia's internal
+        ///     ISetupApplicationLifetime.
+        /// </summary>
+        internal void ListenForShutdownRequest()
         {
-            Startup?.Invoke(this, new ControlledApplicationLifetimeStartupEventArgs(args));
+            _lifetimeEvents = AvaloniaLocator.Current.GetService<IPlatformLifetimeEventsImpl>();
 
-            var lifetimeEvents = AvaloniaLocator.Current.GetService<IPlatformLifetimeEventsImpl>();
+            if (_lifetimeEvents != null)
+                _lifetimeEvents.ShutdownRequested += OnShutdownRequested;
+        }
 
-            if (lifetimeEvents != null)
-                lifetimeEvents.ShutdownRequested += OnShutdownRequested;
+        private void StopListeningForShutdown()
+        {
+            if (_lifetimeEvents != null)
+                _lifetimeEvents.ShutdownRequested -= OnShutdownRequested;
+            _lifetimeEvents = null;
 
-            MainWindow.Closed += (_, _) => TryShutdown();
+            if (_mainWindow != null)
+                _mainWindow.Closed -= OnMainWindowClosed;
+        }
+
+        private void OnMainWindowClosed(object sender, EventArgs e)
+        {
+            TryShutdown();
         }
 
         public int Start(string[] args)
@@ -86,7 +118,18 @@ namespace Consolonia
 
         internal int StartCore(string[] args)
         {
-            SetupCore(args);
+            _isStarted = true;
+
+            if (!_isShutDown)
+                Startup?.Invoke(this, new ControlledApplicationLifetimeStartupEventArgs(args));
+
+            // The app can shut down before its loop starts: during its setup or in a Startup handler.
+            if (_isShutDown)
+            {
+                Dispose();
+                Environment.ExitCode = _exitCode;
+                return _exitCode;
+            }
 
             MainWindow.Show();
 
@@ -121,6 +164,9 @@ namespace Consolonia
                     throw new InvalidOperationException("Application is already shutting down.");
             }
 
+            // Disposing the main window closes it, which must not shut down again.
+            StopListeningForShutdown();
+
             _exitCode = exitCode;
             _isShuttingDown = true;
 
@@ -133,10 +179,15 @@ namespace Consolonia
             finally
             {
                 _isShuttingDown = false;
+                _isShutDown = true;
 
                 _cts?.Cancel();
                 _cts = null;
                 Dispatcher.UIThread.InvokeShutdown();
+
+                // Start disposes when its loop ends. Without Start, nothing else does.
+                if (!_isStarted)
+                    Dispose();
             }
 
             return true;
@@ -199,6 +250,9 @@ namespace Consolonia
                 {
                     _cts?.Dispose();
                     _cts = null;
+
+                    StopListeningForShutdown();
+
                     if (MainWindow != null && MainWindow.PlatformImpl != null)
                     {
                         var consoleTopLevelImpl = (ConsoleWindowImpl)MainWindow.PlatformImpl;
