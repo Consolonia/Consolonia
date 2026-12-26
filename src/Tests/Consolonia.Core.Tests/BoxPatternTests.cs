@@ -52,7 +52,7 @@ namespace Consolonia.Core.Tests
             const ushort dashed = BoxPattern.DashedFlag | Horizontal;
             const ushort dotted = BoxPattern.DottedFlag | Horizontal;
 
-            Assert.That(BoxPattern.GetBoxChar(BoxPattern.Merge(dashed, dashed)), Is.EqualTo('╶'));
+            Assert.That(BoxPattern.GetBoxChar(BoxPattern.Merge(dashed, dashed)), Is.EqualTo('┄'));
             Assert.That(BoxPattern.GetBoxChar(BoxPattern.Merge(dashed, Horizontal)), Is.EqualTo('─'));
             Assert.That(BoxPattern.GetBoxChar(BoxPattern.Merge(dashed, dotted)), Is.EqualTo('─'));
         }
@@ -87,7 +87,7 @@ namespace Consolonia.Core.Tests
 
             string json = JsonSerializer.Serialize(symbol);
             Assert.That(JsonSerializer.Deserialize<Symbol>(json), Is.EqualTo(symbol));
-            Assert.That(symbol.Character, Is.EqualTo('╻'));
+            Assert.That(symbol.Character, Is.EqualTo('┇'));
         }
 
         private static ushort Pattern(int lines, int style)
