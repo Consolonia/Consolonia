@@ -1357,6 +1357,21 @@ namespace Consolonia.Core.Tests.WithLifetimeFixture
             AssertRows(rows);
         }
 
+        [TestCase(true, true, false, false, 2, 1, "┌─")]
+        [TestCase(false, false, true, true, 2, 1, "─┘")]
+        [TestCase(true, true, false, false, 1, 1, "┌")]
+        [TestCase(true, true, false, false, 1, 2, "┌", "│")]
+        [TestCase(true, true, false, true, 3, 1, "├──")]
+        public void DrawBorderWithCornersInOneRowOrColumn(bool left, bool top, bool right, bool bottom, int width,
+            int height, params string[] rows)
+        {
+            var geometry = StreamGeometryImpl.CreateBorder(new Rect(0, 0, width, height),
+                new BorderSides(left, top, right, bottom), default);
+            _dc.DrawGeometry(Brushes.Red, null, geometry);
+
+            AssertRows(rows);
+        }
+
         [Test]
         public void FillDoesNotCoverTheGapBetweenFigures()
         {

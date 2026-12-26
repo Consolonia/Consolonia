@@ -526,12 +526,14 @@ namespace Consolonia.Core.Drawing
 
             if (line.Length == 0)
             {
-                if (start == LineEnd.Open && end == LineEnd.Open)
-                {
-                    symbol = new Symbol(GetBoxPatternFromLineStyle(pattern, lineStyle));
-                    DrawLineSymbolAndMoveHead(ref head, line.Vertical, in symbol, brush, gradientBounds, 1);
-                }
+                // with one adjoining side, a half line merges with that side into a corner instead of a cross
+                if (start != LineEnd.Open && end == LineEnd.Open)
+                    pattern = line.Vertical ? VerticalStartPattern : HorizontalStartPattern;
+                else if (start == LineEnd.Open && end != LineEnd.Open)
+                    pattern = line.Vertical ? VerticalEndPattern : HorizontalEndPattern;
 
+                symbol = new Symbol(GetBoxPatternFromLineStyle(pattern, lineStyle));
+                DrawLineSymbolAndMoveHead(ref head, line.Vertical, in symbol, brush, gradientBounds, 1);
                 return;
             }
 
