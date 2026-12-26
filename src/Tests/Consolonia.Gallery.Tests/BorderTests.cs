@@ -1,5 +1,4 @@
 using System.Threading.Tasks;
-using Avalonia.Input;
 using Consolonia.Core.Drawing.PixelBufferImplementation;
 using Consolonia.Gallery.Tests.Base;
 using Consolonia.NUnit;
