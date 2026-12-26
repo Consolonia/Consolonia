@@ -93,11 +93,12 @@ namespace Consolonia.Core.Drawing.PixelBufferImplementation
             };
         }
 
+        // A cell is about twice as high as wide, so vertical lines need twice the dashes to look the same.
         private static char GetDashedChar(ushort pattern, bool vertical, bool bold)
         {
             if ((pattern & DashedFlag) != 0)
-                return vertical ? bold ? '┇' : '┆' : bold ? '┅' : '┄';
-            return vertical ? bold ? '┋' : '┊' : bold ? '┉' : '┈';
+                return vertical ? bold ? '╏' : '╎' : bold ? '╺' : '╶';
+            return vertical ? bold ? '┋' : '┊' : bold ? '╍' : '╌';
         }
 
         private static char GetThinOrDoubleChar(byte upRightDownLeft)
