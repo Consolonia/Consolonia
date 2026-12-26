@@ -1256,9 +1256,9 @@ namespace Consolonia.Core.Tests.WithLifetimeFixture
         [TestCase(LineStyle.Bold, '━', '┃')]
         [TestCase(LineStyle.Block, '█', '█')]
         [TestCase(LineStyle.ThinDashed, '╶', '╷')]
-        [TestCase(LineStyle.ThinDotted, '┈', '┊')]
+        [TestCase(LineStyle.ThinDotted, '╌', '╎')]
         [TestCase(LineStyle.BoldDashed, '╺', '╻')]
-        [TestCase(LineStyle.BoldDotted, '┉', '┋')]
+        [TestCase(LineStyle.BoldDotted, '╍', '╏')]
         [TestCase(LineStyle.Edge, '─', '│')]
         [TestCase(LineStyle.EdgeWide, '─', '│')]
         public void DrawLineUsesLineStyle(LineStyle lineStyle, char horizontal, char vertical)
@@ -1330,9 +1330,9 @@ namespace Consolonia.Core.Tests.WithLifetimeFixture
         [TestCase(LineStyle.Bold, "╭━━╮", "┃  ┃", "╰━━╯")]
         [TestCase(LineStyle.Block, "▟██▙", "█  █", "▜██▛")]
         [TestCase(LineStyle.ThinDashed, "╭╶╶╮", "╷  ╷", "╰╶╶╯")]
-        [TestCase(LineStyle.ThinDotted, "╭┈┈╮", "┊  ┊", "╰┈┈╯")]
+        [TestCase(LineStyle.ThinDotted, "╭╌╌╮", "╎  ╎", "╰╌╌╯")]
         [TestCase(LineStyle.BoldDashed, "╭╺╺╮", "╻  ╻", "╰╺╺╯")]
-        [TestCase(LineStyle.BoldDotted, "╭┉┉╮", "┋  ┋", "╰┉┉╯")]
+        [TestCase(LineStyle.BoldDotted, "╭╍╍╮", "╏  ╏", "╰╍╍╯")]
         public void DrawRoundedRectangleWithLineStyle(LineStyle lineStyle, params string[] rows)
         {
             DrawRounded(null, CreatePen(lineStyle), new Rect(0.5, 0.5, 3, 2), new CornerRadius(1));
@@ -1341,7 +1341,7 @@ namespace Consolonia.Core.Tests.WithLifetimeFixture
         }
 
         [TestCase(LineStyle.ThinDashed, "┌╶╶┐", "╷  ╷", "└╶╶┘")]
-        [TestCase(LineStyle.BoldDotted, "┏┉┉┓", "┋  ┋", "┗┉┉┛")]
+        [TestCase(LineStyle.BoldDotted, "┏╍╍┓", "╏  ╏", "┗╍╍┛")]
         public void DashedRectangleHasSolidCorners(LineStyle lineStyle, params string[] rows)
         {
             DrawRounded(null, CreatePen(lineStyle), new Rect(0.5, 0.5, 3, 2), default);
