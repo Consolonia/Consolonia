@@ -120,6 +120,26 @@
                        Width="10"
                        Canvas.Left="24"
                        Canvas.Top="2" />
+            <Rectangle StrokeThickness="1"
+                       Height="5"
+                       Width="10"
+                       Canvas.Left="36"
+                       Canvas.Top="2">
+                <Rectangle.Stroke>
+                    <console:LineBrush LineStyle="SingleLineDashed"
+                                       Brush="Purple" />
+                </Rectangle.Stroke>
+            </Rectangle>
+            <Rectangle StrokeThickness="1"
+                       Height="5"
+                       Width="10"
+                       Canvas.Left="48"
+                       Canvas.Top="2">
+                <Rectangle.Stroke>
+                    <console:LineBrush LineStyle="SingleLineDotted"
+                                       Brush="Purple" />
+                </Rectangle.Stroke>
+            </Rectangle>
             <Rectangle Fill="Orange"
                        Height="3"
                        Width="5"

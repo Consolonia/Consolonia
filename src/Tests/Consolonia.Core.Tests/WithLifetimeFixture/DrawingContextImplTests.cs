@@ -597,7 +597,14 @@ namespace Consolonia.Core.Tests.WithLifetimeFixture
             '▝', '▀', '▘'
         };
 
-        private static readonly char[] BoldBoxChars =
+        private static readonly char[] ThickBoxChars =
+        {
+            '┏', '━', '┓',
+            '┃', '┃',
+            '┗', '━', '┛'
+        };
+
+        private static readonly char[] BlockBoxChars =
         {
             '█', '█', '█',
             '█', '█',
@@ -634,7 +641,8 @@ namespace Consolonia.Core.Tests.WithLifetimeFixture
             new object[] { CreateLinePenFactory(Brushes.Red, LineStyle.Edge), EdgeBoxChars },
             new object[]
                 { CreateLinePenFactory(Brushes.Red, LineStyle.EdgeWide), EdgeWideBoxChars },
-            new object[] { CreateLinePenFactory(Brushes.Red, LineStyle.Bold), BoldBoxChars },
+            new object[] { CreateLinePenFactory(Brushes.Red, LineStyle.ThickLine), ThickBoxChars },
+            new object[] { CreateLinePenFactory(Brushes.Red, LineStyle.Block), BlockBoxChars },
             new object[] { (Func<IPen>)(() => new Pen(new LineBrush { Brush = Brushes.Red })), SingleBoxChars }
         };
 
@@ -1245,7 +1253,12 @@ namespace Consolonia.Core.Tests.WithLifetimeFixture
 
         [TestCase(LineStyle.SingleLine, '─', '│')]
         [TestCase(LineStyle.DoubleLine, '═', '║')]
-        [TestCase(LineStyle.Bold, '█', '█')]
+        [TestCase(LineStyle.ThickLine, '━', '┃')]
+        [TestCase(LineStyle.Block, '█', '█')]
+        [TestCase(LineStyle.SingleLineDashed, '╶', '╎')]
+        [TestCase(LineStyle.SingleLineDotted, '╌', '┊')]
+        [TestCase(LineStyle.ThickLineDashed, '╺', '╏')]
+        [TestCase(LineStyle.ThickLineDotted, '╍', '┋')]
         [TestCase(LineStyle.Edge, '─', '│')]
         [TestCase(LineStyle.EdgeWide, '─', '│')]
         public void DrawLineUsesLineStyle(LineStyle lineStyle, char horizontal, char vertical)
@@ -1305,7 +1318,6 @@ namespace Consolonia.Core.Tests.WithLifetimeFixture
         }
 
         [TestCase(LineStyle.DoubleLine, "╔══╗")]
-        [TestCase(LineStyle.Bold, "████")]
         [TestCase(LineStyle.EdgeWide, "▗▄▄▖")]
         public void DrawRoundedRectangleWithOtherLineStylesIsSquare(LineStyle lineStyle, string firstRow)
         {
@@ -1313,6 +1325,66 @@ namespace Consolonia.Core.Tests.WithLifetimeFixture
             DrawRounded(null, pen, new Rect(0.5, 0.5, 3, 2), new CornerRadius(1));
 
             AssertRows(firstRow);
+        }
+
+        [TestCase(LineStyle.ThickLine, "╭━━╮", "┃  ┃", "╰━━╯")]
+        [TestCase(LineStyle.Block, "▟██▙", "█  █", "▜██▛")]
+        [TestCase(LineStyle.SingleLineDashed, "╭╶╶╮", "╎  ╎", "╰╶╶╯")]
+        [TestCase(LineStyle.SingleLineDotted, "╭╌╌╮", "┊  ┊", "╰╌╌╯")]
+        [TestCase(LineStyle.ThickLineDashed, "╭╺╺╮", "╏  ╏", "╰╺╺╯")]
+        [TestCase(LineStyle.ThickLineDotted, "╭╍╍╮", "┋  ┋", "╰╍╍╯")]
+        public void DrawRoundedRectangleWithLineStyle(LineStyle lineStyle, params string[] rows)
+        {
+            DrawRounded(null, CreatePen(lineStyle), new Rect(0.5, 0.5, 3, 2), new CornerRadius(1));
+
+            AssertRows(rows);
+        }
+
+        [TestCase(LineStyle.SingleLineDashed, "┌╶╶┐", "╎  ╎", "└╶╶┘")]
+        [TestCase(LineStyle.ThickLineDotted, "┏╍╍┓", "┋  ┋", "┗╍╍┛")]
+        public void DashedRectangleHasSolidCorners(LineStyle lineStyle, params string[] rows)
+        {
+            DrawRounded(null, CreatePen(lineStyle), new Rect(0.5, 0.5, 3, 2), default);
+
+            AssertRows(rows);
+        }
+
+        [Test]
+        public void DrawRoundedRectangleWithDifferentStylesPerSide()
+        {
+            var lineStyles = new LineStyles(LineStyle.ThickLine, LineStyle.SingleLine, LineStyle.Block, LineStyle.DoubleLine);
+            var pen = new Pen(new LineBrush { Brush = Brushes.Red, LineStyle = lineStyles });
+            DrawRounded(null, pen, new Rect(0.5, 0.5, 3, 2), new CornerRadius(1));
+
+            AssertRows("╭──█", "┃  █", "┗══█");
+        }
+
+        [TestCase(LineStyle.ThickLine, "╭━━┱─")]
+        [TestCase(LineStyle.Block, "▟███─")]
+        [TestCase(LineStyle.SingleLineDashed, "╭╶╶┬─")]
+        public void LineThroughRoundedCornerKeepsItsStyle(LineStyle lineStyle, string firstRow)
+        {
+            DrawRounded(null, CreatePen(lineStyle), new Rect(0.5, 0.5, 3, 2), new CornerRadius(1));
+            _dc.DrawLine(new Pen(Brushes.Red), new Point(3.5, 0.5), new Point(4.5, 0.5));
+
+            AssertRows(firstRow);
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void ThickHeaderJoinsSingleLineRows(bool thickFirst)
+        {
+            if (thickFirst) DrawHeader();
+            DrawRounded(null, new Pen(Brushes.Red), new Rect(0.5, 2.5, 3, 2), default);
+            if (!thickFirst) DrawHeader();
+
+            AssertRows("┏━━┓", "┃  ┃", "┡━━┩", "│  │", "└──┘");
+            return;
+
+            void DrawHeader()
+            {
+                DrawRounded(null, CreatePen(LineStyle.ThickLine), new Rect(0.5, 0.5, 3, 2), default);
+            }
         }
 
         [TestCase(true)]
@@ -1490,6 +1562,11 @@ namespace Consolonia.Core.Tests.WithLifetimeFixture
             {
                 context.ArcTo(new Point(x, y), new Size(radiusX, radiusY), 0, false, SweepDirection.Clockwise);
             }
+        }
+
+        private static Pen CreatePen(LineStyle lineStyle)
+        {
+            return new Pen(new LineBrush { Brush = Brushes.Red, LineStyle = lineStyle });
         }
 
         private void DrawRounded(IBrush brush, IPen pen, Rect rect, CornerRadius radius)
