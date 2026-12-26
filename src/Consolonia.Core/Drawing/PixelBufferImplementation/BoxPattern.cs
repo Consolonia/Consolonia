@@ -15,6 +15,13 @@ namespace Consolonia.Core.Drawing.PixelBufferImplementation
         // all 0bXXXX_0000 are special values
         public const char BoldChar = '█';
         public const byte BoldPattern = 0b0001_0000;
+
+        // the square corner pattern, shifted into the high bits
+        public const byte RoundedTopLeftPattern = 0b0110_0000;
+        public const byte RoundedTopRightPattern = 0b0011_0000;
+        public const byte RoundedBottomRightPattern = 0b1001_0000;
+        public const byte RoundedBottomLeftPattern = 0b1100_0000;
+
         public const char EmptyChar = char.MinValue;
         public const byte EmptyPattern = 0b0;
 
@@ -54,6 +61,10 @@ namespace Consolonia.Core.Drawing.PixelBufferImplementation
                     {
                         EmptyPattern => char.MinValue,
                         BoldPattern => '█',
+                        RoundedTopLeftPattern => '╭',
+                        RoundedTopRightPattern => '╮',
+                        RoundedBottomRightPattern => '╯',
+                        RoundedBottomLeftPattern => '╰',
                         0b0000_1001 => '┘',
                         0b1000_1001 => '╜',
                         0b0001_1001 => '╛',
@@ -95,6 +106,7 @@ namespace Consolonia.Core.Drawing.PixelBufferImplementation
         /// <summary>
         ///     Merge 2 patterns together. Aka, Left + Top => TopLeft
         /// </summary>
+        /// <remarks>A rounded corner that meets another line becomes square.</remarks>
         /// <param name="boxPattern"></param>
         /// <param name="overlayPattern"></param>
         /// <returns></returns>
@@ -106,7 +118,22 @@ namespace Consolonia.Core.Drawing.PixelBufferImplementation
             if (overlayPattern == BoldPattern || boxPattern == BoldPattern)
                 return BoldPattern;
 
-            return (byte)(boxPattern | overlayPattern);
+            // redrawing the same corner is not an intersection
+            if (boxPattern == overlayPattern)
+                return boxPattern;
+
+            return (byte)(ToSquare(boxPattern) | ToSquare(overlayPattern));
+        }
+
+        private static bool IsRounded(byte pattern)
+        {
+            return pattern is RoundedTopLeftPattern or RoundedTopRightPattern
+                or RoundedBottomRightPattern or RoundedBottomLeftPattern;
+        }
+
+        private static byte ToSquare(byte pattern)
+        {
+            return IsRounded(pattern) ? (byte)(pattern >> 4) : pattern;
         }
 
         /// <summary>
@@ -119,6 +146,8 @@ namespace Consolonia.Core.Drawing.PixelBufferImplementation
         {
             if (mask == EmptyPattern)
                 return string.Empty;
+            if (IsRounded(mask))
+                return string.Join(',', GetSubMaskSegments("R", ToSquare(mask)));
             IEnumerable<string> segments = GetSubMaskSegments("D", (byte)(mask >> 4))
                 .Concat(GetSubMaskSegments("S", (byte)(mask & 0b0000_1111)));
             return string.Join(',', segments);

@@ -6,6 +6,7 @@ using Avalonia;
 using Avalonia.Media;
 using Avalonia.Platform;
 using Consolonia.Core.Infrastructure;
+using Consolonia.Core.InternalHelpers;
 
 namespace Consolonia.Core.Drawing
 {
@@ -16,6 +17,16 @@ namespace Consolonia.Core.Drawing
 
         public IReadOnlyList<Line> Strokes => _strokes;
 
+        /// <summary>
+        ///     Set when this geometry is a single rectangle with arcs at its corners.
+        /// </summary>
+        public RoundedRect? RoundedRectangle { get; private set; }
+
+        /// <summary>
+        ///     Set when this geometry is a border frame, which is painted with the fill brush.
+        /// </summary>
+        public BorderShape? Border { get; private init; }
+
         public IReadOnlyList<Rectangle> Fills => _fills;
         // private SKPath _path;
 
@@ -23,10 +34,9 @@ namespace Consolonia.Core.Drawing
 
         public double ContourLength => _strokes.Sum(l => l.ContourLength);
 
-
         public IStreamGeometryImpl Clone()
         {
-            var cloneGeometry = new StreamGeometryImpl();
+            var cloneGeometry = new StreamGeometryImpl { Border = Border, RoundedRectangle = RoundedRectangle };
             foreach (Line cloneLine in _strokes.Select(l => new Line(l.PStart, l.PEnd, this, l.Transform)))
                 cloneGeometry._strokes.Add(cloneLine);
             foreach (Rectangle cloneRect in _fills.Select(r => new Rectangle(r.Rect, r, r.Transform)))
@@ -42,6 +52,9 @@ namespace Consolonia.Core.Drawing
 
         public Rect GetRenderBounds(IPen pen)
         {
+            if (Border != null || RoundedRectangle != null)
+                return Bounds;
+
             Rect strokeBounds = _strokes.Aggregate(new Rect(), (rect, line) => rect.Union(line.GetRenderBounds(pen)));
             return _fills.Aggregate(strokeBounds, (rect, r) => rect.Union(r.GetRenderBounds(pen)));
         }
@@ -88,14 +101,25 @@ namespace Consolonia.Core.Drawing
             throw new NotImplementedException();
         }
 
+
+        public static StreamGeometryImpl CreateBorder(Rect bounds, BorderSides sides, RoundedCorners corners)
+        {
+            var rect = new Rect(bounds.X, bounds.Y, Math.Max(0, bounds.Width - 1), Math.Max(0, bounds.Height - 1));
+            return new StreamGeometryImpl { Bounds = bounds, Border = new BorderShape(rect, sides, corners) };
+        }
+
         /// <summary>
         ///     A Consolonia implementation of a <see cref="IStreamGeometryContextImpl" />.
         /// </summary>
         private class StreamGeometryContextImpl : IStreamGeometryContextImpl
         {
             private readonly StreamGeometryImpl _geometryImpl;
+            private readonly List<(Point From, Point To)> _lines = [];
+            private int _arcCount;
+            private int _figureCount;
             private bool _isFilled;
             private Point _lastPoint;
+            private Point _startPoint;
 
             /// <summary>
             ///     Initializes a new instance of the StreamGeometryContextImpl class.
@@ -116,6 +140,7 @@ namespace Consolonia.Core.Drawing
             public void ArcTo(Point point, Size size, double rotationAngle, bool isLargeArc,
                 SweepDirection sweepDirection, bool isStroked)
             {
+                _arcCount++;
                 _lastPoint = point;
             }
 
@@ -134,19 +159,25 @@ namespace Consolonia.Core.Drawing
             /// <inheritdoc />
             public void BeginFigure(Point startPoint, bool isFilled)
             {
+                _figureCount++;
                 _isFilled = isFilled;
                 _lastPoint = startPoint;
+                _startPoint = startPoint;
             }
 
             public void EndFigure(bool isClosed)
             {
-                Rect bound = _geometryImpl._strokes.Aggregate(new Rect(), (rect, line) => rect.Union(line.Bounds));
+                RoundedRect? roundedRectangle = GetRoundedRectangle(isClosed);
+                _geometryImpl.RoundedRectangle = roundedRectangle;
+                Rect bound = roundedRectangle?.Rect ??
+                             _geometryImpl._strokes.Aggregate(new Rect(), (rect, line) => rect.Union(line.Bounds));
                 _geometryImpl.Bounds = bound;
                 if (_isFilled)
                 {
                     // Process vertical and horizontal strokes to determine fill rectangles
-                    List<Rect> fillRectangles =
-                        ProcessRectilinearStrokesToFillRectangles(_geometryImpl._strokes, bound);
+                    List<Rect> fillRectangles = roundedRectangle != null && !bound.IsEmpty()
+                        ? [bound]
+                        : ProcessRectilinearStrokesToFillRectangles(_geometryImpl._strokes, bound);
                     foreach (Rect rect in fillRectangles) _geometryImpl._fills.Add(new Rectangle(rect, _geometryImpl));
                 }
             }
@@ -160,8 +191,40 @@ namespace Consolonia.Core.Drawing
             {
             }
 
+            /// <summary>
+            ///     Recognizes the path Avalonia builds for a rounded rectangle: top, right, bottom and left, joined by arcs.
+            /// </summary>
+            private RoundedRect? GetRoundedRectangle(bool isClosed)
+            {
+                if (_figureCount != 1 || _lines.Count != 4 || _arcCount is 0 or > 4)
+                    return null;
+
+                bool endsAtStart = _lastPoint.X.IsNearlyEqual(_startPoint.X) &&
+                                   _lastPoint.Y.IsNearlyEqual(_startPoint.Y);
+                if (!isClosed && !endsAtStart)
+                    return null;
+
+                (Point From, Point To) top = _lines[0], right = _lines[1], bottom = _lines[2], left = _lines[3];
+                if (!top.From.Y.IsNearlyEqual(top.To.Y) || !bottom.From.Y.IsNearlyEqual(bottom.To.Y) ||
+                    !right.From.X.IsNearlyEqual(right.To.X) || !left.From.X.IsNearlyEqual(left.To.X))
+                    return null;
+
+                // Avalonia does not limit the radius, so only the position of each side is reliable, not its ends
+                var topLeft = new Point(left.From.X, top.From.Y);
+                var bottomRight = new Point(right.From.X, bottom.From.Y);
+                if (bottomRight.X < topLeft.X || bottomRight.Y < topLeft.Y)
+                    return null;
+
+                return new RoundedRect(new Rect(topLeft, bottomRight),
+                    new Vector(top.From.X - topLeft.X, left.To.Y - topLeft.Y),
+                    new Vector(bottomRight.X - top.To.X, right.From.Y - topLeft.Y),
+                    new Vector(bottomRight.X - bottom.From.X, bottomRight.Y - right.To.Y),
+                    new Vector(bottom.To.X - topLeft.X, bottomRight.Y - left.From.Y));
+            }
+
             public void LineTo(Point point)
             {
+                _lines.Add((_lastPoint, point));
                 // our strokes are oriented from UpperLeft corner to Right or Down
                 if (_lastPoint.X > point.X || _lastPoint.Y > point.Y)
                     _geometryImpl._strokes.Add(new Line(point, _lastPoint));
