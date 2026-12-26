@@ -1409,9 +1409,38 @@ namespace Consolonia.Core.Tests.WithLifetimeFixture
             Assert.AreEqual(Colors.Transparent, _buffer[1, 1].Background.Color);
         }
 
+        [Test]
+        public void DrawRoundedFigureThatReturnsToItsStartWithoutClosing()
+        {
+            StreamGeometryImpl geometry = CreateRoundedRectangle(new Rect(0.5, 0.5, 3, 2), 1, 1, isClosed: false);
+            _dc.DrawGeometry(null, new Pen(Brushes.Red), geometry);
+
+            AssertRows("╭──╮", "│  │", "╰──╯");
+        }
+
+        [Test]
+        public void OpenFigureDoesNotGetItsMissingCorner()
+        {
+            var geometry = new StreamGeometryImpl();
+            using (IStreamGeometryContextImpl context = geometry.Open())
+            {
+                context.BeginFigure(new Point(1, 0));
+                context.LineTo(new Point(4, 0));
+                context.ArcTo(new Point(5, 1), new Size(1, 1), 0, false, SweepDirection.Clockwise);
+                context.LineTo(new Point(5, 5));
+                context.LineTo(new Point(0, 5));
+                context.LineTo(new Point(0, 1));
+                context.EndFigure(false);
+            }
+
+            _dc.DrawGeometry(null, new Pen(Brushes.Red), geometry);
+
+            AssertRows(" ────", "│    │");
+        }
+
         // the same calls as Avalonia's GeometryBuilder.DrawRoundedCornersRectangle
         private static StreamGeometryImpl CreateRoundedRectangle(Rect rect, double radiusX, double radiusY,
-            bool isFilled = true)
+            bool isFilled = true, bool isClosed = true)
         {
             var geometry = new StreamGeometryImpl();
             using IStreamGeometryContextImpl context = geometry.Open();
@@ -1424,7 +1453,7 @@ namespace Consolonia.Core.Tests.WithLifetimeFixture
             ArcTo(rect.Left, rect.Bottom - radiusY);
             context.LineTo(new Point(rect.Left, rect.Top + radiusY));
             ArcTo(rect.Left + radiusX, rect.Top);
-            context.EndFigure(true);
+            context.EndFigure(isClosed);
             return geometry;
 
             void ArcTo(double x, double y)
