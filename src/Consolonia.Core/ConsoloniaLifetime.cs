@@ -191,7 +191,7 @@ namespace Consolonia
                 _cts = null;
                 Dispatcher.UIThread.InvokeShutdown();
 
-                // Otherwise Start disposes when its loop ends.
+                // Start disposes when its loop ends. Without Start, nothing else does.
                 if (!_isStarted)
                     Dispose();
             }
