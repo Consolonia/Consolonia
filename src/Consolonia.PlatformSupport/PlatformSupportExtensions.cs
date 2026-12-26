@@ -70,26 +70,18 @@ namespace Consolonia
             IClipboardImpl clipboardImpl;
 
             if (OperatingSystem.IsWindows())
-            {
                 clipboardImpl = new Win32Clipboard();
-            }
             else if (OperatingSystem.IsMacOS())
-            {
                 // Over SSH, pbcopy and pbpaste reach the clipboard of the remote Mac, not the user's.
                 clipboardImpl = IsSshSession(Environment.GetEnvironmentVariable)
                     ? CreateTerminalClipboard(Environment.GetEnvironmentVariable)
                     : new MacClipboard();
-            }
             else if (OperatingSystem.IsLinux())
-            {
                 clipboardImpl = IsWslPlatform()
                     ? new WslClipboard()
                     : CreateLinuxClipboard(Environment.GetEnvironmentVariable);
-            }
             else
-            {
                 clipboardImpl = CreateTerminalClipboard(Environment.GetEnvironmentVariable);
-            }
 
             return builder.UseClipboard(clipboardImpl);
         }
