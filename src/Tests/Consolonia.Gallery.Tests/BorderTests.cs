@@ -15,30 +15,40 @@ namespace Consolonia.Gallery.Tests
         }
 
         [Test]
-        public async Task PerformSingleTest()
+        public async Task TableOfLineStyles()
         {
-            await UITest.KeyInput(Key.Tab);
-            await UITest.AssertHasText("┌───────┐┌──────────────┐╔════════════════════╗",
-                "│Default││LineStyle=Thin│║LineStyle=DoubleLine║",
-                "└───────┘└──────────────┘╚════════════════════╝",
-                " ▁▁▁▁▁▁▁▁▁▁▁▁▁▁ ▗▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▖┏━━━━━━━━━━━━━━┓",
-                "▕LineStyle=Edge▏▐LineStyle=EdgeWide▌┃LineStyle=Bold┃",
-                " ▔▔▔▔▔▔▔▔▔▔▔▔▔▔ ▝▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▘┗━━━━━━━━━━━━━━┛");
-        }
-
-        [Test]
-        public async Task BlockAndDashedBorders()
-        {
-            await UITest.AssertHasText("█████████████████┌┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┐",
-                "█LineStyle=Block█┆LineStyle=ThinDashed┆",
-                "█████████████████└┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┘",
-                "┌┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┐┏┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┓",
-                "┊LineStyle=ThinDotted┊┇LineStyle=BoldDashed┇",
-                "└┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┘┗┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┛",
-                "┋LineStyle=BoldDotted┋",
-                "╭━━━━━━━━━━━━╮▟█████████████▙╭┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄╮",
-                "┃Rounded Bold┃█Rounded Block█┆Rounded ThinDashed┆",
-                "╰━━━━━━━━━━━━╯▜█████████████▛╰┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄╯");
+            await UITest.AssertHasText(
+                "LineStyle   Border      CornerRadius=1",
+                "            ┌────────┐  ╭────────────╮",
+                "Thin        │ Square │  │ Rounded    │",
+                "            └────────┘  ╰────────────╯",
+                "            ┌┄┄┄┄┄┄┄┄┐  ╭┄┄┄┄┄┄┄┄┄┄┄┄╮",
+                "ThinDashed  ┆ Square ┆  ┆ Rounded    ┆",
+                "            └┄┄┄┄┄┄┄┄┘  ╰┄┄┄┄┄┄┄┄┄┄┄┄╯",
+                "            ┌┈┈┈┈┈┈┈┈┐  ╭┈┈┈┈┈┈┈┈┈┈┈┈╮",
+                "ThinDotted  ┊ Square ┊  ┊ Rounded    ┊",
+                "            └┈┈┈┈┈┈┈┈┘  ╰┈┈┈┈┈┈┈┈┈┈┈┈╯",
+                "            ┏━━━━━━━━┓  ╭━━━━━━━━━━━━╮",
+                "Bold        ┃ Square ┃  ┃ Rounded    ┃",
+                "            ┗━━━━━━━━┛  ╰━━━━━━━━━━━━╯",
+                "            ┏┅┅┅┅┅┅┅┅┓  ╭┅┅┅┅┅┅┅┅┅┅┅┅╮",
+                "BoldDashed  ┇ Square ┇  ┇ Rounded    ┇",
+                "            ┗┅┅┅┅┅┅┅┅┛  ╰┅┅┅┅┅┅┅┅┅┅┅┅╯",
+                "            ┏┉┉┉┉┉┉┉┉┓  ╭┉┉┉┉┉┉┉┉┉┉┉┉╮",
+                "BoldDotted  ┋ Square ┋  ┋ Rounded    ┋",
+                "            ┗┉┉┉┉┉┉┉┉┛  ╰┉┉┉┉┉┉┉┉┉┉┉┉╯",
+                "            ╔════════╗  ╔════════════╗",
+                "DoubleLine  ║ Square ║  ║ Square     ║",
+                "            ╚════════╝  ╚════════════╝",
+                "            ██████████  ▟████████████▙",
+                "Block       █ Square █  █ Rounded    █",
+                "            ██████████  ▜████████████▛",
+                "             ▁▁▁▁▁▁▁▁    ▁▁▁▁▁▁▁▁▁▁▁▁ ",
+                "Edge        ▕ Square ▏  ▕ Square     ▏",
+                "             ▔▔▔▔▔▔▔▔    ▔▔▔▔▔▔▔▔▔▔▔▔ ",
+                "            ▗▄▄▄▄▄▄▄▄▖  ▗▄▄▄▄▄▄▄▄▄▄▄▄▖",
+                "EdgeWide    ▐ Square ▌  ▐ Square     ▌",
+                "            ▝▀▀▀▀▀▀▀▀▘  ▝▀▀▀▀▀▀▀▀▀▀▀▀▘");
         }
 
         [Test]
