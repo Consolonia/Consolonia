@@ -36,11 +36,6 @@ namespace Consolonia.Core.Infrastructure
         DrawGeometryNotSupported = 5,
 
         /// <summary>
-        ///     Attempt to draw a rounded or non-uniform rectangle.
-        /// </summary>
-        DrawingRoundedOrNonUniformRectandle = 10,
-
-        /// <summary>
         ///     Attempt to draw a box shadow that is not supported by the current platform.
         /// </summary>
         DrawingBoxShadowNotSupported = 11,
