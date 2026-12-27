@@ -1469,6 +1469,29 @@ namespace Consolonia.Core.Tests.WithLifetimeFixture
         }
 
         [Test]
+        public void ArcAlongASideIsNotARoundedCorner()
+        {
+            var geometry = new StreamGeometryImpl();
+            using (IStreamGeometryContextImpl context = geometry.Open())
+            {
+                context.BeginFigure(new Point(0, 0), false);
+                context.LineTo(new Point(6, 0));
+                context.LineTo(new Point(6, 4));
+                context.ArcTo(new Point(3, 4), new Size(1.5, 1.5), 0, false, SweepDirection.Clockwise);
+                context.LineTo(new Point(0, 4));
+                context.LineTo(new Point(0, 0));
+                context.EndFigure(true);
+            }
+
+            Assert.IsNull(geometry.RoundedRectangle);
+
+            _dc.DrawGeometry(null, new Pen(Brushes.Red), geometry);
+
+            Assert.AreEqual('─', _buffer[2, 4].Foreground.Symbol.Character);
+            Assert.AreEqual(' ', _buffer[4, 4].Foreground.Symbol.Character);
+        }
+
+        [Test]
         public void RoundedFigureWithTransparentFillDrawsOnlyItsOutline()
         {
             StreamGeometryImpl geometry = CreateRoundedRectangle(new Rect(0.5, 0.5, 3, 2), 1, 1);

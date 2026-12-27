@@ -117,6 +117,7 @@ namespace Consolonia.Core.Drawing
             private readonly List<(Point From, Point To)> _lines = [];
             private int _arcCount;
             private int _figureCount;
+            private bool _hasSideArc;
             private bool _isFilled;
             private Point _lastPoint;
             private Point _startPoint;
@@ -141,6 +142,10 @@ namespace Consolonia.Core.Drawing
                 SweepDirection sweepDirection, bool isStroked)
             {
                 _arcCount++;
+                // a corner arc moves along both axes; one that stays on a side bulges out of it unless it is flat
+                if (size is { Width: > 0, Height: > 0 } &&
+                    point.X.IsNearlyEqual(_lastPoint.X) != point.Y.IsNearlyEqual(_lastPoint.Y))
+                    _hasSideArc = true;
                 _lastPoint = point;
             }
 
@@ -196,7 +201,7 @@ namespace Consolonia.Core.Drawing
             /// </summary>
             private RoundedRect? GetRoundedRectangle(bool isClosed)
             {
-                if (_figureCount != 1 || _lines.Count != 4 || _arcCount is 0 or > 4)
+                if (_figureCount != 1 || _lines.Count != 4 || _arcCount is 0 or > 4 || _hasSideArc)
                     return null;
 
                 bool endsAtStart = _lastPoint.X.IsNearlyEqual(_startPoint.X) &&
