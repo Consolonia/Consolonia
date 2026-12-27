@@ -76,8 +76,9 @@ namespace Consolonia.Core.Drawing
                         DrawBorder(frameBrush, pen, border);
                     break;
                 case StreamGeometryImpl { RoundedRectangle: { } roundedRectangle } roundedGeometry:
-                    IBrush fillBrush = roundedGeometry.Fills.Count > 0 ? brush : null;
-                    if (pen == null)
+                    // DrawRectangle paints solid colors without checking opacity, so hide invisible brushes here
+                    IBrush fillBrush = brush is { Opacity: > 0 } && roundedGeometry.Fills.Count > 0 ? brush : null;
+                    if (pen is not { Thickness: > 0, Brush.Opacity: > 0 })
                         DrawRectangle(fillBrush, null, new RoundedRect(CoverCells(roundedRectangle.Rect)));
                     else
                         DrawRectangle(fillBrush, pen, roundedRectangle);

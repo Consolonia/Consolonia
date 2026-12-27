@@ -1468,6 +1468,29 @@ namespace Consolonia.Core.Tests.WithLifetimeFixture
             AssertRows(" ────", "│    │");
         }
 
+        [Test]
+        public void RoundedFigureWithTransparentFillDrawsOnlyItsOutline()
+        {
+            StreamGeometryImpl geometry = CreateRoundedRectangle(new Rect(0.5, 0.5, 3, 2), 1, 1);
+            _dc.DrawGeometry(new SolidColorBrush(Colors.Blue, 0), new Pen(Brushes.Red), geometry);
+
+            AssertRows("╭──╮", "│  │", "╰──╯");
+            Assert.AreEqual(Colors.Transparent, _buffer[0, 0].Background.Color);
+            Assert.AreEqual(Colors.Transparent, _buffer[1, 1].Background.Color);
+        }
+
+        [Test]
+        public void RoundedFigureWithTransparentPenDrawsOnlyItsFill()
+        {
+            StreamGeometryImpl geometry = CreateRoundedRectangle(new Rect(0.5, 0.5, 3, 2), 1, 1);
+            _dc.DrawGeometry(Brushes.Blue, new Pen(new SolidColorBrush(Colors.Red, 0)), geometry);
+
+            AssertRows("", "", "");
+            Assert.AreEqual(Colors.Blue, _buffer[0, 0].Background.Color);
+            Assert.AreEqual(Colors.Blue, _buffer[3, 2].Background.Color);
+            Assert.AreEqual(Colors.Transparent, _buffer[4, 2].Background.Color);
+        }
+
         // the same calls as Avalonia's GeometryBuilder.DrawRoundedCornersRectangle
         private static StreamGeometryImpl CreateRoundedRectangle(Rect rect, double radiusX, double radiusY,
             bool isFilled = true, bool isClosed = true)
