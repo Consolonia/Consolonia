@@ -77,7 +77,7 @@ namespace Consolonia.Core.Drawing.PixelBufferImplementation
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public Symbol(byte boxPattern)
+        public Symbol(ushort boxPattern)
         {
             Character = BoxPattern.GetBoxChar(boxPattern);
             Complex = null;
@@ -162,7 +162,7 @@ namespace Consolonia.Core.Drawing.PixelBufferImplementation
         public readonly string Complex;
 
         // box pattern for box merging.
-        public readonly byte Pattern;
+        public readonly ushort Pattern;
 
         [JsonIgnore] public readonly byte Width;
 #pragma warning restore CA1051 // Do not declare visible instance fields

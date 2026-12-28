@@ -1,4 +1,5 @@
 using System.Threading.Tasks;
+using Consolonia.Core.Drawing.PixelBufferImplementation;
 using Consolonia.Gallery.Tests.Base;
 using Consolonia.NUnit;
 using NUnit.Framework;
@@ -8,6 +9,10 @@ namespace Consolonia.Gallery.Tests
     [TestFixture]
     internal class CanvasTests : GalleryTestsBaseBase
     {
+        public CanvasTests() : base(new PixelBufferSize(120, 40))
+        {
+        }
+
         [Test]
         public async Task DrawsHorizontalAndVerticalLines()
         {
@@ -24,12 +29,14 @@ namespace Consolonia.Gallery.Tests
         }
 
         [Test]
-        public async Task DrawsRoundedRectangle()
+        public async Task DrawsRoundedDashedAndDottedRectangles()
         {
             await UITest.AssertHasText(
-                "╭────────╮",
-                "│        │",
-                "╰────────╯");
+                "╭────────╮  ┌╶╶╶╶╶╶╶╶┐  ┌╌╌╌╌╌╌╌╌┐",
+                "│        │  ╎        ╎  ┊        ┊",
+                "│        │  ╎        ╎  ┊        ┊",
+                "│        │  ╎        ╎  ┊        ┊",
+                "╰────────╯  └╶╶╶╶╶╶╶╶┘  └╌╌╌╌╌╌╌╌┘");
         }
     }
 }

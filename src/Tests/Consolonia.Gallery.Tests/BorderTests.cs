@@ -1,5 +1,5 @@
 using System.Threading.Tasks;
-using Avalonia.Input;
+using Consolonia.Core.Drawing.PixelBufferImplementation;
 using Consolonia.Gallery.Tests.Base;
 using Consolonia.NUnit;
 using NUnit.Framework;
@@ -9,16 +9,70 @@ namespace Consolonia.Gallery.Tests
     [TestFixture]
     internal class BordersTests : GalleryTestsBaseBase
     {
-        [Test]
-        public async Task PerformSingleTest()
+        public BordersTests() : base(new PixelBufferSize(150, 75))
         {
-            await UITest.KeyInput(Key.Tab);
-            await UITest.AssertHasText("┌───────┐┌────────────────────┐╔════════════════════╗",
-                "│Default││LineStyle=SingleLine│║LineStyle=DoubleLine║",
-                "└───────┘└────────────────────┘╚════════════════════╝",
-                " ▁▁▁▁▁▁▁▁▁▁▁▁▁▁ ▗▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▖████████████████ ",
-                "▕LineStyle=Edge▏▐LineStyle=EdgeWide▌█LineStyle=Bold█ ",
-                " ▔▔▔▔▔▔▔▔▔▔▔▔▔▔ ▝▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▘████████████████ ");
+        }
+
+        [Test]
+        public async Task TableOfLineStyles()
+        {
+            await UITest.AssertHasText(
+                "LineStyle         Border      CornerRadius=1",
+                "                  ┌────────┐  ╭────────────╮",
+                "SingleLine        │ Square │  │ Rounded    │",
+                "                  │        │  │            │",
+                "                  └────────┘  ╰────────────╯",
+                "                  ┌╶╶╶╶╶╶╶╶┐  ╭╶╶╶╶╶╶╶╶╶╶╶╶╮",
+                "SingleLineDashed  ╎ Square ╎  ╎ Rounded    ╎",
+                "                  ╎        ╎  ╎            ╎",
+                "                  └╶╶╶╶╶╶╶╶┘  ╰╶╶╶╶╶╶╶╶╶╶╶╶╯",
+                "                  ┌╌╌╌╌╌╌╌╌┐  ╭╌╌╌╌╌╌╌╌╌╌╌╌╮",
+                "SingleLineDotted  ┊ Square ┊  ┊ Rounded    ┊",
+                "                  ┊        ┊  ┊            ┊",
+                "                  └╌╌╌╌╌╌╌╌┘  ╰╌╌╌╌╌╌╌╌╌╌╌╌╯",
+                "                  ┏━━━━━━━━┓  ╭━━━━━━━━━━━━╮",
+                "ThickLine         ┃ Square ┃  ┃ Rounded    ┃",
+                "                  ┃        ┃  ┃            ┃",
+                "                  ┗━━━━━━━━┛  ╰━━━━━━━━━━━━╯",
+                "                  ┏╺╺╺╺╺╺╺╺┓  ╭╺╺╺╺╺╺╺╺╺╺╺╺╮",
+                "ThickLineDashed   ╏ Square ╏  ╏ Rounded    ╏",
+                "                  ╏        ╏  ╏            ╏",
+                "                  ┗╺╺╺╺╺╺╺╺┛  ╰╺╺╺╺╺╺╺╺╺╺╺╺╯",
+                "                  ┏╍╍╍╍╍╍╍╍┓  ╭╍╍╍╍╍╍╍╍╍╍╍╍╮",
+                "ThickLineDotted   ┋ Square ┋  ┋ Rounded    ┋",
+                "                  ┋        ┋  ┋            ┋",
+                "                  ┗╍╍╍╍╍╍╍╍┛  ╰╍╍╍╍╍╍╍╍╍╍╍╍╯",
+                "                  ╔════════╗  ╔════════════╗",
+                "DoubleLine        ║ Square ║  ║ Square     ║",
+                "                  ║        ║  ║            ║",
+                "                  ╚════════╝  ╚════════════╝",
+                "                  ██████████  ▟████████████▙",
+                "Block             █ Square █  █ Rounded    █",
+                "                  █        █  █            █",
+                "                  ██████████  ▜████████████▛",
+                "                   ▁▁▁▁▁▁▁▁    ▁▁▁▁▁▁▁▁▁▁▁▁ ",
+                "Edge              ▕ Square ▏  ▕ Square     ▏",
+                "                  ▕        ▏  ▕            ▏",
+                "                   ▔▔▔▔▔▔▔▔    ▔▔▔▔▔▔▔▔▔▔▔▔ ",
+                "                  ▗▄▄▄▄▄▄▄▄▖  ▗▄▄▄▄▄▄▄▄▄▄▄▄▖",
+                "EdgeWide          ▐ Square ▌  ▐ Square     ▌",
+                "                  ▐        ▌  ▐            ▌",
+                "                  ▝▀▀▀▀▀▀▀▀▘  ▝▀▀▀▀▀▀▀▀▀▀▀▀▘");
+        }
+
+        [Test]
+        public async Task BordersAroundComboBoxes()
+        {
+            await UITest.AssertHasText(
+                "╔══════════╗  ▁▁▁▁▁▁▁▁▁▁  ╭──────────╮ ┏━━━━━━━━━━┓",
+                "║ Item 1  ▾║ ▕ Item 1  ▾▏ │ Item 1  ▾│ ┃ Item 1  ▾┃",
+                "╚══════════╝  ▔▔▔▔▔▔▔▔▔▔  ╰──────────╯ ┗━━━━━━━━━━┛");
+        }
+
+        [Test]
+        public async Task ThickBorderJoinsSingleBorder()
+        {
+            await UITest.AssertHasText("┏━━━━━━━━━━┓", "┃Thick     ┃", "┡━━━━━━━━━━┩", "│Single    │", "└──────────┘");
         }
 
         [Test]
@@ -28,9 +82,9 @@ namespace Consolonia.Gallery.Tests
                 "                         ╭─────────╮",
                 "▕Partial borders▏│No top││No bottom│",
                 " ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔ ╰──────╯           ",
-                "│ ───────┐┌──────── ",
-                "│ No left││No right ",
-                "│ ───────┘└──────── ",
+                "───────┐┌────────",
+                " No left││No right",
+                "───────┘└────────",
                 "╭──────────────╮ ╭────────────────────┐ ╭─────────╮",
                 "│CornerRadius=1│ │CornerRadius=1 0 1 0│ │Rectangle│",
                 "╰──────────────╯ └────────────────────╯ ╰─────────╯");

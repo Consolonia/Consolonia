@@ -78,7 +78,7 @@
                             HorizontalAlignment="Right">
                         <!--<Panel Background="Orange" />-->
                         <Border.BorderBrush>
-                            <console:LineBrush LineStyle="Bold"
+                            <console:LineBrush LineStyle="Block"
                                                Brush="Blue" />
                         </Border.BorderBrush>
                         <Border.Styles>
