@@ -40,10 +40,8 @@ namespace Consolonia.Core.Drawing
 
         public Rect GetRenderBounds(IPen pen)
         {
-            //todo: check restrictions
-            Point p2 = PStart;
-            p2 = Vertical ? p2.WithY(p2.Y + Length) : p2.WithX(p2.X + Length);
-            return new Rect(PStart, p2);
+            // Avalonia skips geometry with empty render bounds, and a line covers whole cells
+            return new Rect(PStart, PEnd + new Vector(1, 1));
         }
 
         public bool FillContains(Point point)
@@ -100,7 +98,7 @@ namespace Consolonia.Core.Drawing
             throw new NotImplementedException();
         }
 
-        public Rect Bounds => GetRenderBounds(null);
+        public Rect Bounds => new(PStart, PEnd);
 
         public double ContourLength => Length * 2;
         public IGeometryImpl SourceGeometry { get; }

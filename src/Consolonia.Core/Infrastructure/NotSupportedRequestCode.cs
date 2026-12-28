@@ -36,11 +36,6 @@ namespace Consolonia.Core.Infrastructure
         DrawGeometryNotSupported = 5,
 
         /// <summary>
-        ///     Attempt to draw a rounded or non-uniform rectangle.
-        /// </summary>
-        DrawingRoundedOrNonUniformRectandle = 10,
-
-        /// <summary>
         ///     Attempt to draw a box shadow that is not supported by the current platform.
         /// </summary>
         DrawingBoxShadowNotSupported = 11,
@@ -49,7 +44,6 @@ namespace Consolonia.Core.Infrastructure
         ///     Must return <see cref="GlyphRunImpl" />
         /// </summary>
         DrawGlyphRunNotSupported = 17,
-        PushClipWithRoundedRectNotSupported = 2,
         PushOpacityNotSupported = 7,
         TransformLineWithRotationNotSupported = 16,
         ExtractColorFromPenNotSupported = 6,

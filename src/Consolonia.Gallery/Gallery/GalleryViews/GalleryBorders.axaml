@@ -77,7 +77,8 @@
                     </ComboBox>
                 </Border>
                 <Border BorderThickness="1 0 1 1"
-                        Padding="0 1 0 0">
+                        Margin="0 1 0 0"
+                        VerticalAlignment="Top">
                     <Border.BorderBrush>
                         <console:LineBrush LineStyle="Edge"
                                            Brush="Red" />
@@ -85,6 +86,69 @@
                     <TextBlock Text="Partial borders"
                                Background="{DynamicResource SystemControlBackgroundBaseMediumBrush}" />
                 </Border>
+                <Border BorderThickness="1 0 1 1"
+                        CornerRadius="1"
+                        Margin="0 1 0 0"
+                        VerticalAlignment="Top">
+                    <Border.BorderBrush>
+                        <console:LineBrush LineStyle="SingleLine"
+                                           Brush="Green" />
+                    </Border.BorderBrush>
+                    <TextBlock Text="No top" />
+                </Border>
+                <Border BorderThickness="1 1 1 0"
+                        CornerRadius="1"
+                        VerticalAlignment="Top">
+                    <Border.BorderBrush>
+                        <console:LineBrush LineStyle="SingleLine"
+                                           Brush="Green" />
+                    </Border.BorderBrush>
+                    <TextBlock Text="No bottom" />
+                </Border>
+                <Border BorderThickness="0 1 1 1"
+                        Margin="1 0 0 0"
+                        VerticalAlignment="Top">
+                    <Border.BorderBrush>
+                        <console:LineBrush LineStyle="SingleLine"
+                                           Brush="Green" />
+                    </Border.BorderBrush>
+                    <TextBlock Text="No left" />
+                </Border>
+                <Border BorderThickness="1 1 0 1"
+                        Margin="0 0 1 0"
+                        VerticalAlignment="Top">
+                    <Border.BorderBrush>
+                        <console:LineBrush LineStyle="SingleLine"
+                                           Brush="Green" />
+                    </Border.BorderBrush>
+                    <TextBlock Text="No right" />
+                </Border>
+            </WrapPanel>
+            <WrapPanel ItemSpacing="1">
+                <Border BorderThickness="1"
+                        CornerRadius="1">
+                    <Border.BorderBrush>
+                        <console:LineBrush LineStyle="SingleLine"
+                                           Brush="Green" />
+                    </Border.BorderBrush>
+                    <TextBlock Text="CornerRadius=1" />
+                </Border>
+                <Border BorderThickness="1"
+                        CornerRadius="1 0 1 0">
+                    <Border.BorderBrush>
+                        <console:LineBrush LineStyle="SingleLine"
+                                           Brush="Green" />
+                    </Border.BorderBrush>
+                    <TextBlock Text="CornerRadius=1 0 1 0" />
+                </Border>
+                <Panel>
+                    <Rectangle RadiusX="1"
+                               RadiusY="1"
+                               Stroke="Green"
+                               StrokeThickness="1" />
+                    <TextBlock Margin="1"
+                               Text="Rectangle" />
+                </Panel>
             </WrapPanel>
             <Border Name="AnimBorder"
                     BorderThickness="1"

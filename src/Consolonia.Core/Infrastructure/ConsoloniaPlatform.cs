@@ -163,9 +163,7 @@ namespace Consolonia.Core.Infrastructure
                 case NotSupportedRequestCode.BitmapsNotSupported:
                     notSupportedRequest.SetHandled(new DummyBitmap());
                     break;
-                case NotSupportedRequestCode.PushClipWithRoundedRectNotSupported:
                 case NotSupportedRequestCode.PushOpacityNotSupported:
-                case NotSupportedRequestCode.DrawingRoundedOrNonUniformRectandle:
                 case NotSupportedRequestCode.DrawingBoxShadowNotSupported:
                 case NotSupportedRequestCode.DrawGeometryNotSupported:
                 case NotSupportedRequestCode.DrawEllipseNotSupported:

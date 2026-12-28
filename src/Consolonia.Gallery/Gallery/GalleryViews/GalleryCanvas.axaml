@@ -71,14 +71,18 @@
                           EndPoint="0,2"
                           Stroke="Yellow"
                           StrokeThickness="1" />
-                    <Line StartPoint="4,4"
-                          EndPoint="8,8">
+                    <Line StartPoint="2,5"
+                          EndPoint="7,5"
+                          StrokeThickness="1">
                         <Line.Stroke>
                             <console:LineBrush LineStyle="DoubleLine"
                                                Brush="Red" />
                         </Line.Stroke>
                     </Line>
-
+                    <Line StartPoint="4,3"
+                          EndPoint="4,7"
+                          Stroke="Red"
+                          StrokeThickness="1" />
                     <Line StartPoint="0,9"
                           EndPoint="9,9"
                           Stroke="White"
@@ -108,6 +112,14 @@
                        Canvas.Left="6"
                        Margin="4"
                        Canvas.Top="4" />
+            <Rectangle Stroke="Purple"
+                       StrokeThickness="1"
+                       RadiusX="1"
+                       RadiusY="1"
+                       Height="5"
+                       Width="10"
+                       Canvas.Left="24"
+                       Canvas.Top="2" />
             <Rectangle Fill="Orange"
                        Height="3"
                        Width="5"

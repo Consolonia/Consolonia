@@ -113,10 +113,7 @@ namespace Consolonia.Core.Drawing
 
         public void PushClip(RoundedRect clip)
         {
-            if (clip.IsRounded)
-                ConsoloniaPlatform.RaiseNotSupported(
-                    NotSupportedRequestCode.PushClipWithRoundedRectNotSupported, this, clip);
-
+            // a rounded corner still occupies its whole cell
             PushClip(clip.Rect);
         }
 
