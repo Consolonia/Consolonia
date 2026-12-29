@@ -44,6 +44,28 @@ namespace Consolonia.Core.Tests.WithLifetimeFixture
             }
         }
 
+        [Test]
+        public void CancelledTryShutdownDoesNotExitAndDisposeIsIdempotent()
+        {
+            using var lifetime = new ConsoloniaLifetime();
+            int requests = 0;
+            int exits = 0;
+            lifetime.ShutdownRequested += (_, e) =>
+            {
+                requests++;
+                e.Cancel = true;
+            };
+            lifetime.Exit += (_, _) => exits++;
+
+            bool result = lifetime.TryShutdown(7);
+            lifetime.Dispose();
+            lifetime.Dispose();
+
+            Assert.That(result, Is.False);
+            Assert.That(requests, Is.EqualTo(1));
+            Assert.That(exits, Is.EqualTo(0));
+        }
+
         internal class PlatformEvents : IPlatformLifetimeEventsImpl
         {
             public event EventHandler<ShutdownRequestedEventArgs> ShutdownRequested;

@@ -73,6 +73,152 @@ namespace Consolonia.Gallery.Tests
         }
 
         [Test]
+        public async Task ShutdownDuringStartupDefersDisposeAndSkipsMainLoop()
+        {
+            var lifetime = new DisposableLifetime();
+            bool tryShutdownResult = false;
+            bool disposedInsideStartup = true;
+            int startupCount = 0;
+            int exitCount = 0;
+            int receivedExitCode = 0;
+            int startExitCode = 0;
+            int environmentExitCode = 0;
+
+            lifetime.Startup += (_, _) =>
+            {
+                startupCount++;
+                tryShutdownResult = lifetime.TryShutdown(5);
+                disposedInsideStartup = lifetime.IsDisposed;
+            };
+            lifetime.Exit += (_, args) =>
+            {
+                exitCount++;
+                receivedExitCode = args.ApplicationExitCode;
+                args.ApplicationExitCode = 9;
+            };
+
+            await RunDuringTearDown(() =>
+            {
+                startExitCode = lifetime.Start([]);
+                environmentExitCode = Environment.ExitCode;
+            });
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(tryShutdownResult, Is.True);
+                Assert.That(disposedInsideStartup, Is.False);
+                Assert.That(lifetime.IsDisposed, Is.True);
+                Assert.That(startupCount, Is.EqualTo(1));
+                Assert.That(exitCount, Is.EqualTo(1));
+                Assert.That(receivedExitCode, Is.EqualTo(5));
+                Assert.That(startExitCode, Is.EqualTo(9));
+                Assert.That(environmentExitCode, Is.EqualTo(9));
+            });
+        }
+
+        [Test]
+        public async Task CancelledTryShutdownAllowsSubsequentShutdownAndPreservesExitCode()
+        {
+            var lifetime = new DisposableLifetime();
+            int requests = 0;
+            int startupCount = 0;
+            int exitCount = 0;
+            int receivedExitCode = 0;
+            bool firstResult = true;
+            bool secondResult = false;
+            bool disposedAfterCancel = true;
+            bool disposedAfterShutdown = false;
+            int startExitCode = 0;
+            int environmentExitCode = 0;
+
+            lifetime.ShutdownRequested += (_, e) =>
+            {
+                requests++;
+                if (requests == 1)
+                    e.Cancel = true;
+            };
+            lifetime.Startup += (_, _) => startupCount++;
+            lifetime.Exit += (_, args) =>
+            {
+                exitCount++;
+                receivedExitCode = args.ApplicationExitCode;
+                args.ApplicationExitCode = 8;
+            };
+
+            await RunDuringTearDown(() =>
+            {
+                firstResult = lifetime.TryShutdown(2);
+                disposedAfterCancel = lifetime.IsDisposed;
+                secondResult = lifetime.TryShutdown(4);
+                disposedAfterShutdown = lifetime.IsDisposed;
+                startExitCode = lifetime.Start([]);
+                environmentExitCode = Environment.ExitCode;
+            });
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(firstResult, Is.False);
+                Assert.That(disposedAfterCancel, Is.False);
+                Assert.That(secondResult, Is.True);
+                Assert.That(disposedAfterShutdown, Is.True);
+                Assert.That(requests, Is.EqualTo(2));
+                Assert.That(startupCount, Is.EqualTo(0));
+                Assert.That(exitCount, Is.EqualTo(1));
+                Assert.That(receivedExitCode, Is.EqualTo(4));
+                Assert.That(startExitCode, Is.EqualTo(8));
+                Assert.That(environmentExitCode, Is.EqualTo(8));
+            });
+        }
+
+        [Test]
+        public async Task TryShutdownDuringExitThrowsAndStillCompletesShutdown()
+        {
+            var lifetime = new DisposableLifetime();
+            int startupCount = 0;
+            InvalidOperationException thrown = null;
+            int startExitCode = 0;
+
+            lifetime.Startup += (_, _) => startupCount++;
+            lifetime.Exit += (_, _) =>
+            {
+                thrown = Assert.Throws<InvalidOperationException>(() => lifetime.TryShutdown(2));
+            };
+
+            await RunDuringTearDown(() =>
+            {
+                lifetime.Shutdown(4);
+                startExitCode = lifetime.Start([]);
+            });
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(thrown, Is.Not.Null);
+                Assert.That(thrown.Message, Is.EqualTo("Application is already shutting down."));
+                Assert.That(lifetime.IsDisposed, Is.True);
+                Assert.That(startupCount, Is.EqualTo(0));
+                Assert.That(startExitCode, Is.EqualTo(4));
+            });
+        }
+
+        private async Task RunDuringTearDown(Action action)
+        {
+            ((ConsoloniaLifetime)Application.Current!.ApplicationLifetime!).Exit += (_, _) =>
+            {
+                int previousExitCode = Environment.ExitCode;
+                try
+                {
+                    action();
+                }
+                finally
+                {
+                    Environment.ExitCode = previousExitCode;
+                }
+            };
+
+            await TearDownApp();
+        }
+
+        [Test]
         public async Task StartRaisesStartupOnce()
         {
             await UITest.AssertHasText("Started");
