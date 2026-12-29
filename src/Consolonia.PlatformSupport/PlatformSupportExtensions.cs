@@ -36,6 +36,8 @@ namespace Consolonia
                     : new WindowsLegacyConsoleOutput());
             else if (Environment.OSVersion.Platform is PlatformID.Unix or PlatformID.MacOSX)
                 console = new CursesConsole();
+            else if (AnsiConsole.IsSupported())
+                console = new AnsiConsole();
             else
                 console = new DefaultNetConsole();
 
@@ -179,11 +181,19 @@ namespace Consolonia
                         };
                         break;
                     default:
-                        result = new EgaConsoleColorMode(true);
-                        break;
+                        // The console is registered only when the builder is set up.
+                        var colorMode = new Lazy<IConsoleColorMode>(() =>
+                            GetFallbackColorMode(AvaloniaLocator.Current.GetService<IConsole>()));
+                        return builder.With(() => colorMode.Value);
                 }
 
             return builder.UseConsoleColorMode(result);
+        }
+
+        /// <summary>The color mode on a platform that is neither Windows nor Unix, such as a browser.</summary>
+        internal static IConsoleColorMode GetFallbackColorMode(IConsole console)
+        {
+            return console is AnsiConsole ? new RgbConsoleColorMode() : new EgaConsoleColorMode(true);
         }
 
         /// <summary>
