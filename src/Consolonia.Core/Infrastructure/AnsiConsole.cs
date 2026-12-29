@@ -82,7 +82,8 @@ namespace Consolonia.Core.Infrastructure
                 Console.Write(Esc.RequestDeviceAttributes);
                 Console.Out.Flush();
 
-                return IsDeviceAttributesAnswer(ReadUntil(IsDeviceAttributesAnswer, timeoutMs, ReadKeyCharacters));
+                return IsDeviceAttributesAnswer(ReadUntil(IsDeviceAttributesAnswer, timeoutMs,
+                    () => Console.KeyAvailable, ReadKeyCharacters));
             }
             catch (Exception e) when (e is PlatformNotSupportedException or InvalidOperationException or IOException)
             {
@@ -106,13 +107,8 @@ namespace Consolonia.Core.Infrastructure
         public override void PrepareConsole()
         {
             base.PrepareConsole();
-
             if (IsUnix)
-            {
-                // .NET may have read ahead while it waited for the cursor position.
-                ReadKeyCharacters();
-                _stdin ??= new FileStream(new SafeFileHandle(0, false), FileAccess.Read, 0);
-            }
+                OpenStdin();
 
             WriteText(Esc.EnableBracketedPasteMode);
             if (!_isVirtualConsole)
@@ -170,6 +166,7 @@ namespace Consolonia.Core.Infrastructure
 
         public override void StartInputLoop()
         {
+            // The platform analyzer cannot see that IsUnix excludes Windows (CA1416).
             if (IsUnix && !OperatingSystem.IsWindows())
             {
                 _resizeSignal = PosixSignalRegistration.Create(PosixSignal.SIGWINCH,
@@ -215,7 +212,12 @@ namespace Consolonia.Core.Infrastructure
                         Thread.Sleep(PollInterval);
                     }
 
-                    DispatchEvents();
+                    bool isDispatcherRunning = DispatchEvents(_events, DispatchInputAsyncWait, exception =>
+                        Dispatcher.UIThread.Post(
+                            () => throw new ConsoloniaException("Exception in input processing loop", exception),
+                            DispatcherPriority.MaxValue));
+                    if (!isDispatcherRunning)
+                        return;
                 }
                 catch (Exception exception)
                 {
@@ -231,8 +233,10 @@ namespace Consolonia.Core.Infrastructure
         {
             if (!IsUnix)
             {
+                var keys = new List<ConsoleKeyInfo>();
                 while (Console.KeyAvailable)
-                    DecodeKey(Console.ReadKey(true));
+                    keys.Add(Console.ReadKey(true));
+                _input.DecodeKeys(keys);
                 return true;
             }
 
@@ -248,55 +252,53 @@ namespace Consolonia.Core.Infrastructure
             return count == 0 ? null : new string(_chars, 0, _decoder.GetChars(_bytes, 0, count, _chars, 0));
         }
 
-        private void DecodeKey(ConsoleKeyInfo info)
+        /// <summary>Runs the events and clears the list. Returns false once the dispatcher has shut down.</summary>
+        internal static bool DispatchEvents(List<Action> events, Action<Action> dispatch, Action<Exception> report)
         {
-            bool isCharacter = info.KeyChar != '\0' &&
-                               !info.Modifiers.HasFlag(ConsoleModifiers.Alt) &&
-                               (info.Modifiers == 0 ||
-                                info.Key is not (ConsoleKey.Tab or ConsoleKey.Enter or ConsoleKey.Backspace));
-            if (isCharacter || (_input.IsPending && info.KeyChar != '\0'))
-            {
-                _input.Decode([info.KeyChar]);
-                return;
-            }
-
-            _input.Flush();
-            Key key = DefaultNetConsole.ConvertToKey(info.Key);
-            RawInputModifiers modifiers = DefaultNetConsole.ConvertToModifiers(info.Modifiers);
-            _events.Add(() =>
-            {
-                RaiseKeyPress(key, info.KeyChar, modifiers, true, Timestamp());
-                RaiseKeyPress(key, info.KeyChar, modifiers, false, Timestamp());
-            });
-        }
-
-        private void DispatchEvents()
-        {
+            bool isDispatcherRunning = true;
             int next = 0;
-            while (next < _events.Count)
+            int first = -1;
+            // Go on after an event that threw, but do not retry when none ran: that would never end.
+            while (next > first && next < events.Count)
+            {
+                first = next;
                 try
                 {
-                    DispatchInputAsyncWait(() =>
+                    dispatch(() =>
                     {
-                        while (next < _events.Count)
-                            _events[next++]();
+                        while (next < events.Count)
+                            events[next++]();
                     });
                 }
                 catch (TargetInvocationException exception) when (IsDispatcherException(exception))
                 {
                     // The dispatcher has already seen the original exception. Keep processing input.
                 }
-                catch (Exception exception)
+                catch (OperationCanceledException) when (next == first)
                 {
-                    Dispatcher.UIThread.Post(
-                        () => throw new ConsoloniaException("Exception in input processing loop", exception),
-                        DispatcherPriority.MaxValue);
+                    isDispatcherRunning = false;
                 }
+#pragma warning disable CA1031 // passed on to report
+                catch (Exception exception)
+#pragma warning restore CA1031
+                {
+                    report(exception);
+                }
+            }
 
-            _events.Clear();
+            events.Clear();
+            return isDispatcherRunning;
         }
 
-        private void RaiseTyped(string text)
+        private static bool IsDispatcherException(Exception exception)
+        {
+            return exception.Data.Contains(GetDispatcherExceptionDataKey(null));
+        }
+
+        [UnsafeAccessor(UnsafeAccessorKind.StaticField, Name = "ExceptionDataKey")]
+        private static extern ref object GetDispatcherExceptionDataKey(Dispatcher dispatcher);
+
+        internal void RaiseTyped(string text)
         {
             // One key cannot carry these characters: surrogates, and the private use area of icon fonts.
             bool needsText = text.Any(c => c is >= '\uD800' and <= '\uF8FF');
@@ -339,33 +341,17 @@ namespace Consolonia.Core.Infrastructure
             Capabilities |= ConsoleCapabilities.SupportsAltSolo;
         }
 
-        private string ReadUntilDeviceAttributes()
+        internal virtual void OpenStdin()
         {
-            return ReadUntil(IsDeviceAttributesAnswer, 500, IsUnix ? ReadBytes : ReadKeyCharacters);
+            // .NET may have read ahead while it waited for the cursor position.
+            ReadKeyCharacters();
+            _stdin ??= new FileStream(new SafeFileHandle(0, false), FileAccess.Read, 0);
         }
 
-        private static string ReadUntil(Func<string, bool> isComplete, int timeoutMs, Func<string> read)
+        internal virtual string ReadUntilDeviceAttributes()
         {
-            var response = new StringBuilder();
-            long deadline = Environment.TickCount64 + timeoutMs;
-            while (Environment.TickCount64 < deadline)
-            {
-                if (!Console.KeyAvailable)
-                {
-                    Thread.Sleep(1);
-                    continue;
-                }
-
-                string text = read();
-                if (text == null)
-                    break;
-
-                response.Append(text);
-                if (isComplete(response.ToString()))
-                    break;
-            }
-
-            return response.ToString();
+            return ReadUntil(IsDeviceAttributesAnswer, 500, () => Console.KeyAvailable,
+                IsUnix ? ReadBytes : ReadKeyCharacters);
         }
 
         private static string ReadKeyCharacters()

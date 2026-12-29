@@ -67,6 +67,7 @@ namespace Consolonia.Core.Tests
         // Function keys
         [TestCase("\u001bOP", "F1")]
         [TestCase("\u001b[1;2R", "Shift+F3")]
+        [TestCase("\u001b[R", "F3")]
         [TestCase("\u001b[[C", "F3")]
         [TestCase("\u001b[24;6~", "Control, Shift+F12")]
         // modifyOtherKeys and the Kitty keyboard protocol
@@ -92,6 +93,7 @@ namespace Consolonia.Core.Tests
         [TestCase("\u001b[?1016;1$y", TestName = "Mode report")]
         [TestCase("\u001b[4;800;1600t", TestName = "Window size")]
         [TestCase("\u001b[12;40R", TestName = "Cursor position")]
+        [TestCase("\u001b[1;40R", TestName = "Cursor position in row 1")]
         [TestCase("\u001b]22;pointer\u001b\\", TestName = "OSC ended by ST")]
         [TestCase("\u001b]22;pointer\u0007", TestName = "OSC ended by BEL")]
         [TestCase("\u001bP>|xterm(390)\u001b\\", TestName = "DCS")]
@@ -122,6 +124,99 @@ namespace Consolonia.Core.Tests
                 string joined = string.Join("|", _events).Replace("text a|text b", "text ab");
                 Assert.That(joined, Is.EqualTo(string.Join("|", whole)), $"split at {split}");
             }
+        }
+
+        [Test]
+        public void ALongStringIsDroppedToItsEnd([Values("\u0007", "\u001b\\")] string end)
+        {
+            _input.Decode("\u001b]52;c;" + new string('A', 1000) + end + "x");
+
+            Assert.That(_events, Is.EqualTo(new[] { "text x" }));
+        }
+
+        [Test]
+        public void AnotherSequenceEndsAString()
+        {
+            // Alt+Shift+P held down, then released
+            _input.Decode("\u001bP\u001bP\u001bP");
+            _input.Flush();
+            _input.Decode("x");
+
+            Assert.That(Presses, Is.EqualTo(new[] { "Alt, Shift+P'P'", "text x" }));
+        }
+
+        [Test]
+        public void ASurrogatePairInTwoReadsIsOneText()
+        {
+            foreach (char c in "a😀b")
+                _input.Decode([c]);
+
+            Assert.That(_events, Is.EqualTo(new[] { "text a", "text 😀", "text b" }));
+        }
+
+        [Test]
+        public void HalfASurrogatePairDoesNotHoldUpTheNextKey()
+        {
+            _input.Decode("\ud83d");
+            _input.Decode("\r");
+
+            Assert.That(Presses, Is.EqualTo(new[] { "text \ud83d", "Return" }));
+        }
+
+        [Test]
+        public void KeysThatArriveTogetherAreOneText()
+        {
+            _input.DecodeKeys("héllo 😀".Select(Typed));
+
+            Assert.That(_events, Is.EqualTo(new[] { "text héllo 😀" }));
+        }
+
+        [Test]
+        public void ASurrogatePairReadAsTwoKeysIsOneText()
+        {
+            foreach (char c in "😀")
+                _input.DecodeKeys([Typed(c)]);
+
+            Assert.That(_events, Is.EqualTo(new[] { "text 😀" }));
+        }
+
+        [Test]
+        public void KeysThatSpellASequenceAreDecoded()
+        {
+            foreach (char c in "\u001b[<0;40;12M")
+                _input.DecodeKeys([Typed(c)]);
+
+            Assert.That(_events, Is.EqualTo(new[] { "mouse 0 40,12" }));
+        }
+
+        [Test]
+        public void KeysWithoutACharacterStayInOrder()
+        {
+            _input.DecodeKeys([
+                Typed('a'),
+                new ConsoleKeyInfo('\0', ConsoleKey.LeftArrow, true, false, false),
+                new ConsoleKeyInfo('x', ConsoleKey.X, false, true, false),
+                new ConsoleKeyInfo('\t', ConsoleKey.Tab, true, false, false),
+                Typed('b')
+            ]);
+
+            Assert.That(Presses,
+                Is.EqualTo(new[] { "text a", "Shift+Left", "Alt+X'x'", "Shift+Tab", "text b" }));
+        }
+
+        [Test]
+        public void AKeyWithoutACharacterEndsTheWaitAfterEscape()
+        {
+            _input.DecodeKeys([
+                Typed('\u001b'), new ConsoleKeyInfo('\0', ConsoleKey.UpArrow, false, false, false)
+            ]);
+
+            Assert.That(Presses, Is.EqualTo(new[] { "Escape", "Up" }));
+        }
+
+        private static ConsoleKeyInfo Typed(char c)
+        {
+            return new ConsoleKeyInfo(c, default, false, false, false);
         }
 
         [Test]

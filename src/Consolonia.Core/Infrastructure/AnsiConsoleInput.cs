@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 using Avalonia.Input;
@@ -17,7 +18,9 @@ namespace Consolonia.Core.Infrastructure
         private const char Delete = '\u007f';
         private const string PasteEnd = "\u001b[201~";
 
-        /// <summary>A sequence longer than this is not one we know, and is dropped rather than held.</summary>
+        /// <summary>
+        ///     A CSI sequence longer than this is not one we know. It is dropped, and the rest of it is read as text.
+        /// </summary>
         private const int MaxSequenceLength = 256;
 
         private readonly StringBuilder _paste = new();
@@ -56,14 +59,35 @@ namespace Consolonia.Core.Infrastructure
         public void Decode(ReadOnlySpan<char> input)
         {
             foreach (char c in input)
-                if (_pasting)
-                    AppendPaste(c);
-                else if (_pending.Length > 0)
-                    AppendSequence(c);
-                else
-                    AppendGround(c);
+                Append(c);
 
-            FlushText();
+            FlushText(true);
+        }
+
+        /// <summary>Decodes keys that <see cref="Console.ReadKey(bool)" /> returned, which may be parts of sequences.</summary>
+        internal void DecodeKeys(IEnumerable<ConsoleKeyInfo> keys)
+        {
+            foreach (ConsoleKeyInfo info in keys)
+            {
+                bool isCharacter = info.KeyChar != '\0' &&
+                                   !info.Modifiers.HasFlag(ConsoleModifiers.Alt) &&
+                                   (info.Modifiers == 0 ||
+                                    info.Key is not (ConsoleKey.Tab or ConsoleKey.Enter or ConsoleKey.Backspace));
+                if (isCharacter || (IsPending && info.KeyChar != '\0'))
+                {
+                    Append(info.KeyChar);
+                    continue;
+                }
+
+                FlushText();
+                Flush();
+                Key key = DefaultNetConsole.ConvertToKey(info.Key);
+                RawInputModifiers modifiers = DefaultNetConsole.ConvertToModifiers(info.Modifiers);
+                KeyInput?.Invoke(key, info.KeyChar, modifiers, true);
+                KeyInput?.Invoke(key, info.KeyChar, modifiers, false);
+            }
+
+            FlushText(true);
         }
 
         /// <summary>Ends the wait described by <see cref="IsAmbiguous" />.</summary>
@@ -81,7 +105,7 @@ namespace Consolonia.Core.Infrastructure
         }
 
         /// <summary>Raises the key that types the character.</summary>
-        public void RaiseCharacter(char c, RawInputModifiers modifiers = RawInputModifiers.None)
+        private void RaiseCharacter(char c, RawInputModifiers modifiers = RawInputModifiers.None)
         {
             switch (c)
             {
@@ -110,6 +134,16 @@ namespace Consolonia.Core.Infrastructure
             }
         }
 
+        private void Append(char c)
+        {
+            if (_pasting)
+                AppendPaste(c);
+            else if (_pending.Length > 0)
+                AppendSequence(c);
+            else
+                AppendGround(c);
+        }
+
         private void AppendGround(char c)
         {
             if (c is >= ' ' and not Delete)
@@ -125,13 +159,17 @@ namespace Consolonia.Core.Infrastructure
                 RaiseCharacter(c);
         }
 
-        private void FlushText()
+        /// <param name="holdHighSurrogate">Keep the first half of a surrogate pair until the second one arrives.</param>
+        private void FlushText(bool holdHighSurrogate = false)
         {
-            if (_text.Length == 0)
+            int length = _text.Length;
+            if (holdHighSurrogate && length > 0 && char.IsHighSurrogate(_text[^1]))
+                length--;
+            if (length == 0)
                 return;
 
-            string text = _text.ToString();
-            _text.Clear();
+            string text = _text.ToString(0, length);
+            _text.Remove(0, length);
             TextInput?.Invoke(text);
         }
 
@@ -151,9 +189,13 @@ namespace Consolonia.Core.Infrastructure
 
         private void AppendSequence(char c)
         {
-            bool isString = _pending.Length > 1 && _pending[1] is ']' or 'P' or '_';
+            if (_pending.Length > 1 && _pending[1] is ']' or 'P' or '_')
+            {
+                AppendString(c);
+                return;
+            }
 
-            if (c == Escape && !isString)
+            if (c == Escape)
             {
                 // Two in a row: the first was the Esc key. A sequence cut short is dropped.
                 bool wasEscapeKey = _pending.Length == 1;
@@ -175,13 +217,7 @@ namespace Consolonia.Core.Infrastructure
                 return;
             }
 
-            if (isString)
-            {
-                // A late reply to a query, such as OSC. It ends with BEL or ESC \ and is not a key.
-                if (c == Bell || (c == '\\' && _pending[^2] == Escape))
-                    _pending.Clear();
-            }
-            else if (_pending[1] == 'O')
+            if (_pending[1] == 'O')
             {
                 _pending.Clear();
                 DecodeSs3(c);
@@ -193,6 +229,30 @@ namespace Consolonia.Core.Infrastructure
 
             if (_pending.Length > MaxSequenceLength)
                 _pending.Clear();
+        }
+
+        /// <summary>Discards a late reply to a query, such as OSC. It ends with BEL or ESC \ and is not a key.</summary>
+        private void AppendString(char c)
+        {
+            bool isAfterEscape = _pending[^1] == Escape;
+            if (c == Bell || (isAfterEscape && c == '\\'))
+            {
+                _pending.Clear();
+            }
+            else if (isAfterEscape)
+            {
+                // Another sequence cuts the string short. Without this, holding Alt+Shift+P, which sends ESC P
+                // over and over, would start a string that never ends and swallow all further input.
+                _pending.Clear();
+                _pending.Append(Escape);
+                AppendSequence(c);
+            }
+            else
+            {
+                // Only the last character matters, for the ESC \ check.
+                _pending.Length = 2;
+                _pending.Append(c);
+            }
         }
 
         private void AppendCsi(char c)
@@ -274,8 +334,9 @@ namespace Consolonia.Core.Infrastructure
                 case 'u':
                     RaiseCsiKey(number, modifiers, eventType, final, Value(values, 0, 1, 0));
                     break;
-                case 'R' when number != 1:
-                    // A cursor position report. F3 always has 1 here.
+                case 'R' when number != 1 || modifiers > 16:
+                    // A cursor position report. F3 always has 1 here, and at most 16 for the modifiers. A report
+                    // from row 1, columns 1 to 16, is the same bytes as F3.
                     break;
                 case (>= 'A' and <= 'F') or 'H' or (>= 'P' and <= 'S') or 'Z':
                     RaiseCsiKey(number, modifiers, eventType, final);

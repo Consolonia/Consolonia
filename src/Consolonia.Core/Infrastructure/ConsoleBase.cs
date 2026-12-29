@@ -99,14 +99,6 @@ namespace Consolonia.Core.Infrastructure
             DispatchInputAsync(action).GetAwaiter().GetResult();
         }
 
-        internal static bool IsDispatcherException(Exception exception)
-        {
-            return exception.Data.Contains(GetDispatcherExceptionDataKey(null));
-        }
-
-        [UnsafeAccessor(UnsafeAccessorKind.StaticField, Name = "ExceptionDataKey")]
-        private static extern ref object GetDispatcherExceptionDataKey(Dispatcher dispatcher);
-
         #region IConsoleInput
 
         public event Action<Key, char, RawInputModifiers, bool, ulong, bool> KeyEvent;
@@ -405,11 +397,22 @@ namespace Consolonia.Core.Infrastructure
             WriteText(request);
             Flush();
 
-            var sb = new StringBuilder();
+            return ReadUntil(response => response.EndsWith(terminator), timeoutMs, () => Console.KeyAvailable,
+                () => Console.ReadKey(true).KeyChar.ToString());
+        }
+
+        /// <summary>
+        ///     Reads until the response is complete, the time is up, or <paramref name="read" /> returns null at the
+        ///     end of the input. Returns what was read.
+        /// </summary>
+        internal static string ReadUntil(Func<string, bool> isComplete, int timeoutMs, Func<bool> isInputAvailable,
+            Func<string> read)
+        {
+            var response = new StringBuilder();
             long deadline = Environment.TickCount64 + timeoutMs;
             while (Environment.TickCount64 < deadline)
             {
-                if (!Console.KeyAvailable)
+                if (!isInputAvailable())
                 {
                     // Without this sleep, polling would keep a CPU core busy for the whole timeout on
                     // terminals that never reply.
@@ -417,13 +420,16 @@ namespace Consolonia.Core.Infrastructure
                     continue;
                 }
 
-                char c = Console.ReadKey(true).KeyChar;
-                sb.Append(c);
-                if (c == terminator)
+                string text = read();
+                if (text == null)
+                    break;
+
+                response.Append(text);
+                if (isComplete(response.ToString()))
                     break;
             }
 
-            return sb.ToString();
+            return response.ToString();
         }
 
         #endregion

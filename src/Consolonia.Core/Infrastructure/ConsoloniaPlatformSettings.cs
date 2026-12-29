@@ -21,7 +21,9 @@ namespace Consolonia.Core.Infrastructure
         public bool UnsafeRendering { get; init; } = true;
 
         /// <summary>
-        ///     Milliseconds curses waits after ESC for a key sequence. Null, or a set ESCDELAY, keeps curses' own.
+        ///     Milliseconds to wait after ESC for the rest of a key sequence. The ESCDELAY environment variable
+        ///     takes precedence. Null keeps curses' own delay in CursesConsole, and means 50 in
+        ///     <see cref="AnsiConsole" />.
         /// </summary>
         public int? EscDelay { get; init; } = 50;
     }
