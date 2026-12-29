@@ -85,6 +85,15 @@ namespace Consolonia.Core.Drawing
             ConvertCells(pixels, conversion.Cells, cellPixelWidth, cellPixelHeight);
         }
 
+        /// <summary>The shared image of one cell with these pixels.</summary>
+        internal static PixelImage GetImage(ReadOnlySpan<byte> bgra, int width, int height)
+        {
+            UInt128 digest = XxHash128.HashToUInt128(bgra);
+            return PixelImages.TryGet(digest, width, height, out PixelImage image)
+                ? image
+                : PixelImages.GetOrAdd(new PixelImage(bgra.ToArray(), 0, width, height, digest));
+        }
+
         /// <summary>
         ///     Converts the visible pixels into cells with pixel image backgrounds. Reuses a cached image
         ///     when one already exists for the same pixels.

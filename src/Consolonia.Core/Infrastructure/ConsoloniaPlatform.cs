@@ -17,6 +17,12 @@ namespace Consolonia.Core.Infrastructure
 {
     public class ConsoloniaPlatform : IWindowingPlatform
     {
+        static ConsoloniaPlatform()
+        {
+            // Avalonia does not redraw when CacheMode changes. Here it switches between characters and pixels.
+            Visual.CacheModeProperty.Changed.AddClassHandler<Visual>((visual, _) => visual.InvalidateVisual());
+        }
+
         internal static ConsoloniaPlatformSettings Settings =>
             AvaloniaLocator.Current.GetService<IPlatformSettings>() as ConsoloniaPlatformSettings;
 

@@ -21,7 +21,7 @@ namespace Consolonia.Core.Drawing
 
         public Rect GetRenderBounds(IPen pen)
         {
-            return Bounds; //todo: should be just Bounds?
+            return Bounds.Inflate((pen?.Thickness ?? 0) / 2);
         }
 
         public bool FillContains(Point point)

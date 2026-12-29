@@ -17,7 +17,9 @@
             <ControlTemplate>
                 <Grid ColumnDefinitions="Auto,*"
                       Background="{TemplateBinding Background}">
-                    <console:CaretControl Grid.Column="0"
+                    <!-- As pixels, the symbol can be wider than its cell. -->
+                    <console:CaretControl ClipToBounds="False"
+                                          Grid.Column="0"
                                           HorizontalAlignment="Center"
                                           VerticalAlignment="Center"
                                           IsCaretShown="{TemplateBinding IsFocused}">
