@@ -147,6 +147,29 @@ namespace Consolonia.Core.Tests
         }
 
         [Test]
+        public void DroppingAnUnfinishedStringLetsTypingGoOn([Values(']', 'P', '_')] char start)
+        {
+            _input.Decode($"\u001b{start}abc");
+            Assert.That(_input.IsInString, Is.True);
+
+            _input.DropString();
+            _input.Decode("x");
+
+            Assert.That(_events, Is.EqualTo(new[] { "text x" }));
+        }
+
+        [Test]
+        public void DropStringKeepsOtherSequences()
+        {
+            _input.Decode("\u001b[<0;4");
+            Assert.That(_input.IsInString, Is.False);
+            _input.DropString();
+            _input.Decode("0;12M");
+
+            Assert.That(_events, Is.EqualTo(new[] { "mouse 0 40,12" }));
+        }
+
+        [Test]
         public void ASurrogatePairInTwoReadsIsOneText()
         {
             foreach (char c in "a😀b")

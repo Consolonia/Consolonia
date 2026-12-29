@@ -43,6 +43,12 @@ namespace Consolonia.Core.Infrastructure
         /// </summary>
         public bool IsAmbiguous => !_pasting && _pending.Length is 1 or 2 && _pending[0] == Escape;
 
+        /// <summary>
+        ///     True inside an OSC, DCS or APC string, which swallows input until it ends. Alt+] and a quick second key
+        ///     look like the start of one. Call <see cref="DropString" /> if it does not end soon.
+        /// </summary>
+        public bool IsInString => !_pasting && _pending.Length > 2 && IsStringStart(_pending[1]);
+
         /// <summary>A key, its character ('\0' if none), the modifiers, and whether it went down.</summary>
         public event Action<Key, char, RawInputModifiers, bool> KeyInput;
 
@@ -102,6 +108,18 @@ namespace Consolonia.Core.Infrastructure
                 RaiseCharacter(Escape);
             else
                 RaiseCharacter(altKey.Value, RawInputModifiers.Alt);
+        }
+
+        /// <summary>Ends the string described by <see cref="IsInString" />.</summary>
+        public void DropString()
+        {
+            if (IsInString)
+                _pending.Clear();
+        }
+
+        private static bool IsStringStart(char c)
+        {
+            return c is ']' or 'P' or '_';
         }
 
         /// <summary>Raises the key that types the character.</summary>
@@ -189,7 +207,7 @@ namespace Consolonia.Core.Infrastructure
 
         private void AppendSequence(char c)
         {
-            if (_pending.Length > 1 && _pending[1] is ']' or 'P' or '_')
+            if (_pending.Length > 1 && IsStringStart(_pending[1]))
             {
                 AppendString(c);
                 return;
@@ -210,7 +228,7 @@ namespace Consolonia.Core.Infrastructure
 
             if (_pending.Length == 2)
             {
-                if (c is '[' or 'O' or ']' or 'P' or '_')
+                if (c is '[' or 'O' || IsStringStart(c))
                     return;
                 _pending.Clear();
                 RaiseCharacter(c, RawInputModifiers.Alt);

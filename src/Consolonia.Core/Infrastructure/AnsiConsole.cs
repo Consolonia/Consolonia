@@ -33,6 +33,7 @@ namespace Consolonia.Core.Infrastructure
         private const int PollInterval = 10;
         private const uint SizeCheckInterval = 250;
         private const int DefaultEscDelay = 50;
+        private const int StringTimeout = 500;
 
         /// <summary>Characters that arrive together are typed one by one below this length, and pasted from it.</summary>
         private const int MinPasteLength = 10;
@@ -41,7 +42,9 @@ namespace Consolonia.Core.Infrastructure
             OperatingSystem.IsLinux() || OperatingSystem.IsMacOS() || OperatingSystem.IsFreeBSD();
 
         private readonly byte[] _bytes = new byte[4096];
-        private readonly char[] _chars = new char[4096];
+
+        // One more than the bytes: a read can complete a character that the previous one started.
+        private readonly char[] _chars = new char[Encoding.UTF8.GetMaxCharCount(4096)];
         private readonly Decoder _decoder = Encoding.UTF8.GetDecoder();
         private readonly List<Action> _events = [];
         private readonly AnsiConsoleInput _input = new();
@@ -191,6 +194,7 @@ namespace Consolonia.Core.Infrastructure
                 ? fromEnvironment
                 : ConsoloniaPlatform.Settings?.EscDelay ?? DefaultEscDelay;
             long lastInput = 0;
+            long? stringStart = null;
 
             while (!Disposed)
                 try
@@ -211,6 +215,12 @@ namespace Consolonia.Core.Infrastructure
                     {
                         Thread.Sleep(PollInterval);
                     }
+
+                    // Counted from its start, so that typing on does not prolong it.
+                    if (!_input.IsInString)
+                        stringStart = null;
+                    else if (Environment.TickCount64 - (stringStart ??= Environment.TickCount64) >= StringTimeout)
+                        _input.DropString();
 
                     bool isDispatcherRunning = DispatchEvents(_events, DispatchInputAsyncWait, exception =>
                         Dispatcher.UIThread.Post(
