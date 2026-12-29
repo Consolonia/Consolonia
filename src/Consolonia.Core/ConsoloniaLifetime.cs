@@ -24,11 +24,10 @@ namespace Consolonia
         private CancellationTokenSource _cts = new();
         private bool _disposedValue;
         private int _exitCode;
-        private bool _isShutDown;
-        private bool _isShuttingDown;
         private bool _isStarted;
         private IPlatformLifetimeEventsImpl _lifetimeEvents;
         private Window _mainWindow;
+        private ShutdownState _shutdownState;
 
         public static IConsole Console => AvaloniaLocator.Current.GetRequiredService<IConsole>();
 
@@ -120,11 +119,11 @@ namespace Consolonia
         {
             _isStarted = true;
 
-            if (!_isShutDown)
+            if (_shutdownState != ShutdownState.ShutDown)
                 Startup?.Invoke(this, new ControlledApplicationLifetimeStartupEventArgs(args));
 
             // The app can shut down before its loop starts: during its setup or in a Startup handler.
-            if (_isShutDown)
+            if (_shutdownState == ShutdownState.ShutDown)
             {
                 Dispose();
                 Environment.ExitCode = _exitCode;
@@ -160,7 +159,7 @@ namespace Consolonia
                 if (e.Cancel)
                     return false;
 
-                if (_isShuttingDown)
+                if (_shutdownState == ShutdownState.ShuttingDown)
                     throw new InvalidOperationException("Application is already shutting down.");
             }
 
@@ -168,7 +167,7 @@ namespace Consolonia
             StopListeningForShutdown();
 
             _exitCode = exitCode;
-            _isShuttingDown = true;
+            _shutdownState = ShutdownState.ShuttingDown;
 
             try
             {
@@ -178,8 +177,7 @@ namespace Consolonia
             }
             finally
             {
-                _isShuttingDown = false;
-                _isShutDown = true;
+                _shutdownState = ShutdownState.ShutDown;
 
                 _cts?.Cancel();
                 _cts = null;
@@ -270,6 +268,13 @@ namespace Consolonia
             // Do not change this code. Put cleanup code in 'Dispose(bool disposing)' method
             Dispose(true);
             GC.SuppressFinalize(this);
+        }
+
+        private enum ShutdownState
+        {
+            None,
+            ShuttingDown,
+            ShutDown
         }
     }
 }
