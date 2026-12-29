@@ -73,7 +73,7 @@ namespace Consolonia.Core.Infrastructure
                                    !info.Modifiers.HasFlag(ConsoleModifiers.Alt) &&
                                    (info.Modifiers == 0 ||
                                     info.Key is not (ConsoleKey.Tab or ConsoleKey.Enter or ConsoleKey.Backspace));
-                if (isCharacter || (IsPending && info.KeyChar != '\0'))
+                if (isCharacter || IsPending && info.KeyChar != '\0')
                 {
                     Append(info.KeyChar);
                     continue;
@@ -235,7 +235,7 @@ namespace Consolonia.Core.Infrastructure
         private void AppendString(char c)
         {
             bool isAfterEscape = _pending[^1] == Escape;
-            if (c == Bell || (isAfterEscape && c == '\\'))
+            if (c == Bell || isAfterEscape && c == '\\')
             {
                 _pending.Clear();
             }
@@ -280,7 +280,7 @@ namespace Consolonia.Core.Infrastructure
         {
             switch (final)
             {
-                case (>= 'A' and <= 'F') or 'H' or (>= 'P' and <= 'S'):
+                case >= 'A' and <= 'F' or 'H' or >= 'P' and <= 'S':
                     RaiseCsiKey(1, 1, 1, final);
                     break;
                 case 'M':
@@ -305,7 +305,7 @@ namespace Consolonia.Core.Infrastructure
 
             // Replies to queries carry a private marker or an intermediate character. None of them are keys.
             foreach (char c in parameters)
-                if (c is not ((>= '0' and <= '9') or ';' or ':'))
+                if (c is not (>= '0' and <= '9' or ';' or ':'))
                     return;
 
             int[][] values = ParseParameters(parameters);
@@ -328,7 +328,7 @@ namespace Consolonia.Core.Infrastructure
                 case '~':
                     // rxvt sends Home and End as 7 and 8.
                     number = number switch { 7 => 1, 8 => 4, _ => number };
-                    if (number is (>= 1 and <= 6) or (>= 11 and <= 15) or (>= 17 and <= 21) or 23 or 24)
+                    if (number is >= 1 and <= 6 or >= 11 and <= 15 or >= 17 and <= 21 or 23 or 24)
                         RaiseCsiKey(number, modifiers, eventType, final);
                     break;
                 case 'u':
@@ -338,7 +338,7 @@ namespace Consolonia.Core.Infrastructure
                     // A cursor position report. F3 always has 1 here, and at most 16 for the modifiers. A report
                     // from row 1, columns 1 to 16, is the same bytes as F3.
                     break;
-                case (>= 'A' and <= 'F') or 'H' or (>= 'P' and <= 'S') or 'Z':
+                case >= 'A' and <= 'F' or 'H' or >= 'P' and <= 'S' or 'Z':
                     RaiseCsiKey(number, modifiers, eventType, final);
                     break;
             }

@@ -110,7 +110,8 @@ namespace Consolonia.Core.Tests
         [Test]
         public void AnySplitGivesTheSameEvents()
         {
-            const string input = "\u001b[1;5C\u001b[<0;40;12Mab\u001bOA\u001b[200~x\r\u001b[Ay\u001b[201~\u001bz\u001b[97;5u";
+            const string input =
+                "\u001b[1;5C\u001b[<0;40;12Mab\u001bOA\u001b[200~x\r\u001b[Ay\u001b[201~\u001bz\u001b[97;5u";
             _input.Decode(input);
             string[] whole = [.. _events];
             Assert.That(whole, Does.Contain("paste x\n\u001b[Ay"));
