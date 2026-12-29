@@ -40,9 +40,14 @@ namespace Consolonia.Core.Infrastructure
             if (consoleOutput is ConsoleBase)
                 throw new ArgumentException("ConsoleBase cannot be used as a console output", nameof(consoleOutput));
 
-            // Not supported in the browser, where there is no Ctrl+C signal to suppress.
-            if (!OperatingSystem.IsBrowser())
+            try
+            {
                 Console.TreatControlCAsInput = true;
+            }
+            catch (PlatformNotSupportedException)
+            {
+                // The browser's own System.Console has no Ctrl+C signal to suppress.
+            }
 
             _consoleOutput = consoleOutput;
 
@@ -93,6 +98,14 @@ namespace Consolonia.Core.Infrastructure
         {
             DispatchInputAsync(action).GetAwaiter().GetResult();
         }
+
+        internal static bool IsDispatcherException(Exception exception)
+        {
+            return exception.Data.Contains(GetDispatcherExceptionDataKey(null));
+        }
+
+        [UnsafeAccessor(UnsafeAccessorKind.StaticField, Name = "ExceptionDataKey")]
+        private static extern ref object GetDispatcherExceptionDataKey(Dispatcher dispatcher);
 
         #region IConsoleInput
 

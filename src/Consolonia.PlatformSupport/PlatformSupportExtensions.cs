@@ -36,6 +36,10 @@ namespace Consolonia
                     : new WindowsLegacyConsoleOutput());
             else if (Environment.OSVersion.Platform is PlatformID.Unix or PlatformID.MacOSX)
                 console = new CursesConsole();
+            else if (AnsiConsole.IsSupported())
+                return builder.UseConsole(new AnsiConsole())
+                    .UseAutoDetectClipboard()
+                    .UseConsoleColorMode(new RgbConsoleColorMode());
             else
                 console = new DefaultNetConsole();
 

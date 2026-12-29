@@ -57,6 +57,10 @@ namespace Consolonia.Core.Text
         public const string EnableBracketedPasteMode = "\u001b[?2004h";
         public const string DisableBracketedPasteMode = "\u001b[?2004l";
 
+        // Focus reports: "CSI I" when the terminal gains focus, "CSI O" when it loses it.
+        public const string EnableFocusReports = "\u001b[?1004h";
+        public const string DisableFocusReports = "\u001b[?1004l";
+
         // mouse tracking
 
         // Normal Mouse tracking

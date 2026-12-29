@@ -232,14 +232,6 @@ namespace Consolonia.PlatformSupport
             });
         }
 
-        internal static bool IsDispatcherException(Exception exception)
-        {
-            return exception.Data.Contains(GetDispatcherExceptionDataKey(null));
-        }
-
-        [UnsafeAccessor(UnsafeAccessorKind.StaticField, Name = "ExceptionDataKey")]
-        private static extern ref object GetDispatcherExceptionDataKey(Dispatcher dispatcher);
-
         private readonly List<(int code, int wch)> _rowInputBuffer = new(1000); //todo: low magic number
 
         /// <summary>

@@ -121,8 +121,7 @@ namespace Consolonia.Core.Infrastructure
         {
             Key key = ConvertToKey(consoleKeyInfo.Key);
 
-            RawInputModifiers rawInputModifiers =
-                ModifiersFlagsTranslator.Translate(consoleKeyInfo.Modifiers);
+            RawInputModifiers rawInputModifiers = ConvertToModifiers(consoleKeyInfo.Modifiers);
 
             RaiseKeyPress(key, consoleKeyInfo.KeyChar, rawInputModifiers, true,
                 (ulong)Environment.TickCount64);
@@ -130,6 +129,11 @@ namespace Consolonia.Core.Infrastructure
             RaiseKeyPress(key, consoleKeyInfo.KeyChar, rawInputModifiers, false,
                 (ulong)Environment.TickCount64, tryAsTextInput);
             Thread.Yield();
+        }
+
+        internal static RawInputModifiers ConvertToModifiers(ConsoleModifiers modifiers)
+        {
+            return ModifiersFlagsTranslator.Translate(modifiers);
         }
 
         public static Key ConvertToKey(ConsoleKey consoleKey)
